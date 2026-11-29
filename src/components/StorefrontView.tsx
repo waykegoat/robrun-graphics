@@ -1,41 +1,60 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   ArrowRight,
   Check,
+  CheckCircle2,
   Copy,
   CreditCard,
+  Download,
+  KeyRound,
   Layers,
+  Shield,
   SlidersHorizontal,
+  Sparkles,
+  Terminal,
+  User,
   X,
+  Zap,
 } from 'lucide-react';
 import { Lang } from '../i18n';
-import { dataClient } from '../services/dataClient';
+import { dataClient, UserRecord } from '../services/dataClient';
 import { PRICING_TIERS } from '../tokensData';
 import { copyText } from '../utils/exportHelpers';
 import { Infographic3D } from './Infographic3D';
 
 interface StorefrontViewProps {
   lang: Lang;
+  currentUser: UserRecord | null;
   onNavigate: (tab: 'catalog' | 'cabinet' | 'admin') => void;
   onNotify: (msg: string) => void;
   onKeyIssued: (code: string) => void;
+  onPlanUpgraded: (plan: 'FREE' | 'PRO' | 'LIFETIME') => void;
   onRefresh: () => void;
 }
 
 export const StorefrontView: React.FC<StorefrontViewProps> = ({
   lang,
+  currentUser,
   onNavigate,
   onNotify,
   onKeyIssued,
+  onPlanUpgraded,
   onRefresh,
 }) => {
   const [sliderPct, setSliderPct] = useState(50);
   const compareRef = useRef<HTMLDivElement>(null);
   const [checkoutPlan, setCheckoutPlan] = useState<'PRO_MONTH' | 'SYNDICATE_LIFETIME' | null>(null);
-  const [buyerName, setBuyerName] = useState('Runner77');
+  const [buyerName, setBuyerName] = useState(currentUser?.username || 'Runner77');
   const [payMethod, setPayMethod] = useState('Card / SBP');
   const [issuedCode, setIssuedCode] = useState<string | null>(null);
+  const [isAutoActivated, setIsAutoActivated] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+
+  useEffect(() => {
+    if (currentUser?.username) {
+      setBuyerName(currentUser.username);
+    }
+  }, [currentUser]);
 
   const handleSliderMove = (clientX: number) => {
     if (!compareRef.current) return;
@@ -49,14 +68,25 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
     if (!checkoutPlan) return;
     setIsBusy(true);
     try {
-      const res = await dataClient.checkoutOrder(buyerName || 'Runner', checkoutPlan, payMethod);
+      const autoActivate = Boolean(currentUser);
+      const res = await dataClient.checkoutOrder(
+        buyerName || 'Runner',
+        checkoutPlan,
+        payMethod,
+        autoActivate,
+        currentUser?.hwid || 'HWID-CLIENT-DEFAULT'
+      );
       setIssuedCode(res.licenseCode);
+      setIsAutoActivated(res.autoActivated);
       onKeyIssued(res.licenseCode);
+      if (res.autoActivated && res.plan) {
+        onPlanUpgraded(res.plan);
+      }
       onRefresh();
       onNotify(
         lang === 'ru'
-          ? `Заказ ${res.order.id} оплачен! Ключ выпущен.`
-          : `Order ${res.order.id} paid! Key issued.`
+          ? `Заказ ${res.order.id} оплачен! ${autoActivate ? 'Тариф привязан к профилю.' : 'Ключ выпущен.'}`
+          : `Order ${res.order.id} paid! ${autoActivate ? 'Plan bound to your profile.' : 'Key issued.'}`
       );
     } finally {
       setIsBusy(false);
@@ -70,6 +100,13 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
       {/* Minimalist Hero + Interactive 3D Stack Infographic */}
       <section className="hero-minimal">
         <div>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '4px 10px', borderRadius: 999, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', marginBottom: 16 }}>
+            <Sparkles size={13} color="#FFFFFF" />
+            <span className="rrg-mono" style={{ fontSize: 11, color: '#D4D4D8' }}>
+              {lang === 'ru' ? 'ROB RUN SEASON 2 • МОНОХРОМНЫЙ РЕДАКС' : 'ROB RUN SEASON 2 • NOIR GRAPHICS SUITE'}
+            </span>
+          </div>
+
           <h1
             className="rrg-display"
             style={{
@@ -84,21 +121,97 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           </h1>
           <p style={{ margin: '0 0 28px', maxWidth: 480, color: '#A1A1AA', fontSize: 15.5, lineHeight: 1.65 }}>
             {lang === 'ru'
-              ? 'Чистая кастомизация ROB RUN в два клика: нуар-редуксы, прицелы, минималистичный HUD и стабильный прирост FPS.'
+              ? 'Чистая кастомизация ROB RUN в два клика: нуар-редуксы, прицелы, минималистичный HUD и стабильный прирост FPS без бана.'
               : 'Minimalist ROB RUN customization in two clicks: noir lighting Redux, static reticles, clean HUD & measurable FPS gains.'}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
             <button type="button" className="btn-white" onClick={() => onNavigate('catalog')}>
-              <Layers size={15} /> {lang === 'ru' ? 'Открыть каталог' : 'Browse Catalog'}
+              <Layers size={15} /> {lang === 'ru' ? 'Каталог сборок' : 'Browse Catalog'}
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => {
+                const el = document.getElementById('pricing-plans');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }}
+            >
+              <CreditCard size={14} /> {lang === 'ru' ? 'Выбрать тариф' : 'Pricing Plans'}
             </button>
             <button type="button" className="btn-ghost" onClick={() => onNavigate('cabinet')}>
-              {lang === 'ru' ? 'Лаунчер и ключи' : 'Launcher & Keys'} <ArrowRight size={14} />
+              {currentUser ? currentUser.username : lang === 'ru' ? 'Личный кабинет' : 'Cabinet'} <ArrowRight size={14} />
             </button>
           </div>
         </div>
 
         {/* Interactive 3D Infographic */}
         <Infographic3D lang={lang} />
+      </section>
+
+      {/* 4-Step User Journey Onboarding Pipeline */}
+      <section style={{ marginBottom: 56 }}>
+        <div style={{ marginBottom: 20 }}>
+          <div className="rrg-mono" style={{ fontSize: 11, color: '#71717A', letterSpacing: '0.05em' }}>
+            {lang === 'ru' ? 'АЛГОРИТМ РАБОТЫ' : 'USER JOURNEY PIPELINE'}
+          </div>
+          <h2 className="section-title" style={{ fontSize: 22, marginTop: 4 }}>
+            {lang === 'ru' ? 'Как устроен процесс от выбора до запуска' : 'From Selection to Launch in 4 Steps'}
+          </h2>
+        </div>
+
+        <div className="grid-4" style={{ gap: 14 }}>
+          <div className="mono-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="rrg-mono" style={{ fontSize: 12, fontWeight: 700, color: '#71717A' }}>01 / BROWSE</span>
+              <Layers size={16} color="#A1A1AA" />
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>{lang === 'ru' ? 'Каталог сборок' : 'Explore Catalog'}</div>
+            <p style={{ margin: 0, fontSize: 12.5, color: '#A1A1AA', lineHeight: 1.5 }}>
+              {lang === 'ru'
+                ? 'Смотрите скриншоты «До/После», замер прироста FPS (+18..+45) и выбирайте нужные моды.'
+                : 'Inspect before/after renders, verified FPS boosts and pick the exact mods you need.'}
+            </p>
+          </div>
+
+          <div className="mono-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="rrg-mono" style={{ fontSize: 12, fontWeight: 700, color: '#71717A' }}>02 / SELECT</span>
+              <CreditCard size={16} color="#A1A1AA" />
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>{lang === 'ru' ? 'Быстрая оплата' : 'Instant Checkout'}</div>
+            <p style={{ margin: 0, fontSize: 12.5, color: '#A1A1AA', lineHeight: 1.5 }}>
+              {lang === 'ru'
+                ? 'Выберите подписку на месяц или навсегда. Поддерживаются СБП, карты и Crypto USDT.'
+                : 'Choose PRO 30-day or Lifetime Syndicate. Instant payment via Cards, SBP or Crypto.'}
+            </p>
+          </div>
+
+          <div className="mono-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="rrg-mono" style={{ fontSize: 12, fontWeight: 700, color: '#71717A' }}>03 / SYNC</span>
+              <KeyRound size={16} color="#A1A1AA" />
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>{lang === 'ru' ? 'Привязка в кабинете' : 'Cabinet & HWID'}</div>
+            <p style={{ margin: 0, fontSize: 12.5, color: '#A1A1AA', lineHeight: 1.5 }}>
+              {lang === 'ru'
+                ? 'Ключ автоматически привязывается к вашему профилю и HWID без ручной возни.'
+                : 'Key automatically binds to your profile and hardware ID with zero manual friction.'}
+            </p>
+          </div>
+
+          <div className="mono-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="rrg-mono" style={{ fontSize: 12, fontWeight: 700, color: '#71717A' }}>04 / PLAY</span>
+              <Zap size={16} color="#A1A1AA" />
+            </div>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>{lang === 'ru' ? 'Запуск в 1 клик' : '1-Click Launch'}</div>
+            <p style={{ margin: 0, fontSize: 12.5, color: '#A1A1AA', lineHeight: 1.5 }}>
+              {lang === 'ru'
+                ? 'Запустите лаунчер, установите пак в папку Steam и наслаждайтесь идеальным фреймтаймом.'
+                : 'Install into Steam folder via lightweight launcher and enjoy razor-smooth frame times.'}
+            </p>
+          </div>
+        </div>
       </section>
 
       {/* Clean Centered Before / After Slider */}
@@ -118,65 +231,72 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             type="range"
             min={4}
             max={96}
-            value={Math.round(sliderPct)}
+            value={sliderPct}
             onChange={(e) => setSliderPct(Number(e.target.value))}
-            aria-label="Compare slider"
-            style={{ width: 160, accentColor: '#FFFFFF' }}
+            style={{ width: 140, accentColor: '#FFFFFF', cursor: 'ew-resize' }}
+            aria-label="Compare slider position"
           />
         </div>
 
         <div
           ref={compareRef}
-          className="compare-container"
-          onMouseMove={(e) => {
-            if (e.buttons === 1) handleSliderMove(e.clientX);
-          }}
-          onClick={(e) => handleSliderMove(e.clientX)}
-          onTouchMove={(e) => {
-            if (e.touches[0]) handleSliderMove(e.touches[0].clientX);
-          }}
+          className="compare-box mono-card"
+          onMouseMove={(e) => e.buttons === 1 && handleSliderMove(e.clientX)}
+          onTouchMove={(e) => handleSliderMove(e.touches[0].clientX)}
         >
-          <img src="./assets/generated/redux-after.png" alt="After" />
-          <div style={{ position: 'absolute', inset: 0, clipPath: `inset(0 ${100 - sliderPct}% 0 0)` }}>
-            <img src="./assets/generated/redux-before.png" alt="Before" />
+          <img
+            src="./assets/generated/redux-after.png"
+            alt="ROB RUN Redux After"
+            className="compare-img"
+          />
+          <div
+            className="compare-cut"
+            style={{ clipPath: `inset(0 ${100 - sliderPct}% 0 0)` }}
+          >
+            <img
+              src="./assets/generated/redux-before.png"
+              alt="ROB RUN Vanilla Before"
+              className="compare-img"
+            />
           </div>
 
-          <span className="status-pill pill-mono" style={{ position: 'absolute', top: 14, left: 14, zIndex: 4, background: 'rgba(5,5,7,0.86)' }}>
-            VANILLA
-          </span>
-          <span className="status-pill pill-inverted" style={{ position: 'absolute', top: 14, right: 14, zIndex: 4 }}>
-            RRG REDUX
-          </span>
-
-          <div className="compare-divider" style={{ left: `${sliderPct}%` }}>
-            <div className="compare-knob">
-              <SlidersHorizontal size={16} />
+          <div className="compare-line" style={{ left: `${sliderPct}%` }}>
+            <div className="compare-handle">
+              <SlidersHorizontal size={14} color="#050507" />
             </div>
           </div>
+
+          <div className="compare-tag tag-left">VANILLA</div>
+          <div className="compare-tag tag-right">RRG NOIR REDUX</div>
         </div>
       </section>
 
-      {/* Minimalist Pricing Cards */}
-      <section>
+      {/* Minimalist Pricing Table */}
+      <section id="pricing-plans" style={{ marginBottom: 56 }}>
         <div className="section-header">
-          <h2 className="section-title">{lang === 'ru' ? 'Тарифы' : 'Plans'}</h2>
+          <h2 className="section-title">{lang === 'ru' ? 'Тарифные планы' : 'Pricing Plans'}</h2>
+          <p className="section-sub">
+            {lang === 'ru'
+              ? 'Прозрачные условия: бесплатные базовые моды или полный PRO-доступ ко всем сборкам.'
+              : 'Transparent terms: free community mods or full PRO access with automatic launcher updates.'}
+          </p>
         </div>
 
-        <div className="grid-3">
+        <div className="grid-3" style={{ alignItems: 'stretch' }}>
           {tiers.map((tier) => {
-            const isFree = tier.id === 'free';
-            const planCode: 'PRO_MONTH' | 'SYNDICATE_LIFETIME' =
-              tier.id === 'lifetime' ? 'SYNDICATE_LIFETIME' : 'PRO_MONTH';
+            const isFree = tier.id === 'community';
+            const planCode = tier.id === 'lifetime' ? 'SYNDICATE_LIFETIME' : 'PRO_MONTH';
+
             return (
               <div
                 key={tier.id}
                 className="mono-card"
                 style={{
                   padding: 24,
-                  borderColor: tier.highlight ? 'rgba(255,255,255,0.45)' : undefined,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
+                  border: tier.highlight ? '1px solid rgba(255,255,255,0.3)' : undefined,
                   gap: 20,
                 }}
               >
@@ -192,7 +312,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                     <span style={{ fontSize: 13, color: '#71717A' }}>{tier.period}</span>
                   </div>
                   <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 9 }}>
-                    {tier.features.slice(0, 3).map((feat, idx) => (
+                    {tier.features.slice(0, 4).map((feat, idx) => (
                       <li key={idx} style={{ display: 'flex', gap: 9, fontSize: 13, color: '#A1A1AA', alignItems: 'flex-start' }}>
                         <Check size={14} color="#FFFFFF" style={{ flexShrink: 0, marginTop: 3 }} />
                         <span>{feat}</span>
@@ -212,10 +332,11 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                     style={{ width: '100%' }}
                     onClick={() => {
                       setIssuedCode(null);
+                      setIsAutoActivated(false);
                       setCheckoutPlan(planCode);
                     }}
                   >
-                    <CreditCard size={14} /> {lang === 'ru' ? 'Оформить' : 'Select'}
+                    <CreditCard size={14} /> {lang === 'ru' ? 'Оформить подписку' : 'Choose Subscription'}
                   </button>
                 )}
               </div>
@@ -230,7 +351,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
               <div className="rrg-display" style={{ fontSize: 19, fontWeight: 800 }}>
-                {lang === 'ru' ? 'Оформление доступа' : 'Checkout'}
+                {lang === 'ru' ? 'Оформление подписки' : 'Checkout & Subscription'}
               </div>
               <button type="button" className="btn-ghost" style={{ padding: 7 }} onClick={() => setCheckoutPlan(null)}>
                 <X size={16} />
@@ -240,7 +361,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             {!issuedCode ? (
               <form onSubmit={handleCheckout} style={{ display: 'grid', gap: 14 }}>
                 <div style={{ padding: 14, borderRadius: 10, background: '#07080A', border: '1px solid rgba(255,255,255,0.1)' }}>
-                  <div className="rrg-mono" style={{ fontSize: 11, color: '#71717A' }}>PLAN</div>
+                  <div className="rrg-mono" style={{ fontSize: 11, color: '#71717A' }}>SELECTED PLAN</div>
                   <div style={{ fontWeight: 700, fontSize: 15, marginTop: 4 }}>
                     {checkoutPlan === 'SYNDICATE_LIFETIME' ? 'Looty Lifetime — 1 490 ₽ / $19.99' : 'Syndicate PRO — 349 ₽ / $4.99'}
                   </div>
@@ -248,31 +369,66 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
 
                 <div>
                   <label className="rrg-mono" style={{ display: 'block', fontSize: 11, color: '#A1A1AA', marginBottom: 6 }}>
-                    {lang === 'ru' ? 'Никнейм / Discord' : 'Username / Discord'}
+                    {lang === 'ru' ? 'АККАУНТ ДЛЯ ПРИВЯЗКИ' : 'ACCOUNT USERNAME'}
                   </label>
-                  <input className="mono-input" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} required />
+                  <div style={{ position: 'relative' }}>
+                    <User size={15} style={{ position: 'absolute', left: 12, top: 12, color: '#71717A' }} />
+                    <input
+                      className="mono-input"
+                      value={buyerName}
+                      onChange={(e) => setBuyerName(e.target.value)}
+                      placeholder="waykegoat"
+                      style={{ paddingLeft: 36, width: '100%' }}
+                      required
+                    />
+                  </div>
+                  {currentUser ? (
+                    <div className="rrg-mono" style={{ fontSize: 11, color: '#10B981', marginTop: 5 }}>
+                      ✓ {lang === 'ru' ? `Авторизован как ${currentUser.username}. Тариф активируется мгновенно.` : `Logged in as ${currentUser.username}. Key will auto-activate.`}
+                    </div>
+                  ) : (
+                    <div className="rrg-mono" style={{ fontSize: 11, color: '#71717A', marginTop: 5 }}>
+                      {lang === 'ru' ? 'После оплаты вы получите ключ для активации в профиле.' : 'You will receive a license code to redeem in your cabinet.'}
+                    </div>
+                  )}
                 </div>
 
                 <div>
                   <label className="rrg-mono" style={{ display: 'block', fontSize: 11, color: '#A1A1AA', marginBottom: 6 }}>
-                    {lang === 'ru' ? 'Способ оплаты' : 'Payment Gateway'}
+                    {lang === 'ru' ? 'СПОСОБ ОПЛАТЫ' : 'PAYMENT METHOD'}
                   </label>
                   <select className="mono-select" value={payMethod} onChange={(e) => setPayMethod(e.target.value)}>
-                    <option value="Card / SBP">Банковская карта / СБП</option>
-                    <option value="Crypto USDT">Crypto (USDT TRC20)</option>
-                    <option value="Stripe / Visa">Stripe / Visa</option>
+                    <option value="Card / SBP">Банковская карта / СБП (0% комиссия)</option>
+                    <option value="Crypto USDT">Crypto (USDT TRC20 / TON)</option>
+                    <option value="Stripe / Visa">Stripe / International Cards</option>
                   </select>
                 </div>
 
-                <button type="submit" className="btn-white" disabled={isBusy} style={{ marginTop: 6 }}>
-                  {isBusy ? '...' : lang === 'ru' ? 'Оплатить и получить ключ' : 'Pay & Get Key'}
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 11.5, color: '#71717A', padding: '8px 12px', background: '#050507', borderRadius: 8 }}>
+                  <Shield size={14} color="#A1A1AA" />
+                  <span>{lang === 'ru' ? 'Безопасный эквайринг, моментальная генерация лицензии' : 'Secure gateway, instant license activation'}</span>
+                </div>
+
+                <button type="submit" className="btn-white" disabled={isBusy} style={{ marginTop: 6, justifyContent: 'center', padding: 11, fontSize: 13.5 }}>
+                  {isBusy ? '...' : lang === 'ru' ? 'Оплатить и получить доступ' : 'Complete Payment & Activate'}
                 </button>
               </form>
             ) : (
               <div style={{ display: 'grid', gap: 16 }}>
                 <div className="status-pill pill-green" style={{ justifySelf: 'start' }}>
-                  <Check size={13} /> {lang === 'ru' ? 'КЛЮЧ ВЫПУЩЕН' : 'KEY ISSUED'}
+                  <Check size={13} /> {isAutoActivated ? (lang === 'ru' ? 'ТАРИФ АКТИВИРОВАН В ПРОФИЛЕ' : 'AUTO-ACTIVATED IN PROFILE') : (lang === 'ru' ? 'КЛЮЧ ВЫПУЩЕН' : 'KEY ISSUED')}
                 </div>
+                
+                <p style={{ margin: 0, fontSize: 13, color: '#A1A1AA' }}>
+                  {isAutoActivated
+                    ? (lang === 'ru'
+                        ? `Подписка успешно привязана к аккаунту ${buyerName}. Перейдите в кабинет для скачивания сборок и синхронизации с лаунчером.`
+                        : `Subscription active for ${buyerName}. Head to your personal cabinet to download packs and sync the launcher.`)
+                    : (lang === 'ru'
+                        ? 'Сохраните или скопируйте ваш лицензионный ключ для активации в личном кабинете:'
+                        : 'Copy your license code below to activate in your personal cabinet:')}
+                </p>
+
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 14, background: '#050507', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 10 }}>
                   <span className="rrg-mono" style={{ fontSize: 16, fontWeight: 700 }}>{issuedCode}</span>
                   <button
@@ -286,15 +442,17 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                     <Copy size={14} />
                   </button>
                 </div>
+
                 <button
                   type="button"
                   className="btn-white"
+                  style={{ justifyContent: 'center', padding: 11 }}
                   onClick={() => {
                     setCheckoutPlan(null);
                     onNavigate('cabinet');
                   }}
                 >
-                  {lang === 'ru' ? 'Активировать в Профиле' : 'Activate in Profile'}
+                  <ArrowRight size={14} /> {lang === 'ru' ? 'Перейти в личный кабинет' : 'Open Personal Cabinet'}
                 </button>
               </div>
             )}

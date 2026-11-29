@@ -655,21 +655,32 @@ class DataClient {
     return readLocal().orders;
   }
 
-  async checkoutOrder(username: string, plan: 'PRO_MONTH' | 'SYNDICATE_LIFETIME', paymentMethod: string) {
+  async checkoutOrder(
+    username: string,
+    plan: 'PRO_MONTH' | 'SYNDICATE_LIFETIME',
+    paymentMethod: string,
+    autoActivate = false,
+    hwid?: string
+  ) {
     if (this.backendMode === 'sqlite') {
       const res = await fetch('./api/orders/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, plan, paymentMethod }),
+        body: JSON.stringify({ username, plan, paymentMethod, autoActivate, hwid }),
       });
-      return res.json();
+      const data = await res.json();
+      if (data.user) {
+        this.setCurrentUser(data.user);
+      }
+      return data;
     }
     const store = readLocal();
     const isLife = plan === 'SYNDICATE_LIFETIME';
     const now = new Date().toISOString();
+    const existingUser = store.users.find((u) => u.username.toLowerCase() === username.trim().toLowerCase());
     const order: OrderRecord = {
       id: `ORD-${Math.floor(1050 + Math.random() * 8900)}`,
-      user_id: `usr-${Math.random().toString(36).slice(2, 7)}`,
+      user_id: existingUser ? existingUser.id : `usr-${Math.random().toString(36).slice(2, 7)}`,
       username,
       plan,
       amount_rub: isLife ? 1490 : 349,
@@ -680,20 +691,38 @@ class DataClient {
     };
     const rand = () => Math.floor(1000 + Math.random() * 9000).toString(16).toUpperCase().padStart(4, 'A');
     const code = `${isLife ? 'RRG-LIFE' : 'RRG-PRO'}-${rand()}-${rand()}`;
+    const targetPlan = isLife ? 'LIFETIME' : 'PRO';
+    const boundHwid = autoActivate ? (hwid || (existingUser ? existingUser.hwid : null) || 'HWID-AUTO-ACTIVATE') : null;
+    const keyStatus = autoActivate ? 'ACTIVE' : 'UNUSED';
+    const expiresAt = autoActivate && !isLife ? new Date(Date.now() + 30 * 86400000).toISOString() : null;
+
     store.orders.unshift(order);
     store.keys.unshift({
       id: `key-${Math.random().toString(36).slice(2, 9)}`,
       code,
       plan,
-      status: 'UNUSED',
-      bound_hwid: null,
+      status: keyStatus,
+      bound_hwid: boundHwid,
       owner_name: username,
-      expires_at: null,
+      expires_at: expiresAt,
       created_at: now,
     });
-    addLocalLog(store, username, 'CHECKOUT_PAID', order.id, `${plan} -> ${code}`);
+
+    if (existingUser && autoActivate) {
+      existingUser.plan = targetPlan;
+      if (boundHwid) existingUser.hwid = boundHwid;
+      this.setCurrentUser(existingUser);
+    }
+
+    addLocalLog(store, username, 'CHECKOUT_PAID', order.id, `${plan} -> ${code}${autoActivate ? ' (Auto-activated)' : ''}`);
     writeLocal(store);
-    return { order, licenseCode: code };
+    return {
+      order,
+      licenseCode: code,
+      autoActivated: autoActivate,
+      plan: targetPlan,
+      user: existingUser || null,
+    };
   }
 
   async getAnalytics(): Promise<AnalyticsSummary> {

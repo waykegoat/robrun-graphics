@@ -380,31 +380,51 @@ app.get('/api/orders', requireAdmin, (_req, res) => {
 });
 
 app.post('/api/orders/checkout', (req, res) => {
-  const { username = 'GuestRunner', plan = 'PRO_MONTH', paymentMethod = 'Card / SBP' } = req.body || {};
+  const { username = 'GuestRunner', plan = 'PRO_MONTH', paymentMethod = 'Card / SBP', autoActivate = false, hwid } = req.body || {};
   const isLife = plan === 'SYNDICATE_LIFETIME';
   const amountRub = isLife ? 1490 : 349;
   const amountUsd = isLife ? 19.99 : 4.99;
   const now = new Date().toISOString();
   const orderId = `ORD-${Math.floor(1050 + Math.random() * 8900)}`;
 
+  // Check if existing user exists
+  const existingUser = db.prepare('SELECT * FROM users WHERE LOWER(username) = LOWER(?)').get(String(username).trim());
+  const userId = existingUser ? existingUser.id : `usr-${crypto.randomUUID().slice(0, 6)}`;
+
   db.prepare(`
     INSERT INTO orders (id, user_id, username, plan, amount_rub, amount_usd, status, payment_method, created_at)
     VALUES (?, ?, ?, ?, ?, ?, 'PAID', ?, ?)
-  `).run(orderId, `usr-${crypto.randomUUID().slice(0, 6)}`, username, plan, amountRub, amountUsd, paymentMethod, now);
+  `).run(orderId, userId, username, plan, amountRub, amountUsd, paymentMethod, now);
 
   const keyId = `key-${crypto.randomUUID().slice(0, 8)}`;
   const prefix = isLife ? 'RRG-LIFE' : 'RRG-PRO';
   const code = `${prefix}-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
 
+  const targetPlan = isLife ? 'LIFETIME' : 'PRO';
+  const boundHwid = autoActivate ? (hwid || (existingUser ? existingUser.hwid : null) || 'HWID-AUTO-ACTIVATE') : null;
+  const keyStatus = autoActivate ? 'ACTIVE' : 'UNUSED';
+  const expiresAt = autoActivate && !isLife ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() : null;
+
   db.prepare(`
     INSERT INTO license_keys (id, code, plan, status, bound_hwid, owner_name, expires_at, created_at)
-    VALUES (?, ?, ?, 'UNUSED', NULL, ?, NULL, ?)
-  `).run(keyId, code, plan, username, now);
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(keyId, code, plan, keyStatus, boundHwid, username, expiresAt, now);
 
-  writeAudit(username, 'CHECKOUT_PAID', orderId, `${plan} • ${amountRub} RUB -> issued ${code}`);
+  // If user exists and autoActivate is requested, upgrade user plan immediately
+  if (existingUser && autoActivate) {
+    db.prepare('UPDATE users SET plan = ?, hwid = COALESCE(hwid, ?) WHERE id = ?').run(targetPlan, boundHwid, existingUser.id);
+  }
+
+  writeAudit(username, 'CHECKOUT_PAID', orderId, `${plan} • ${amountRub} RUB -> issued ${code}${autoActivate ? ' (Auto-activated)' : ''}`);
+  
+  const updatedUser = existingUser ? mapUser(db.prepare('SELECT * FROM users WHERE id = ?').get(existingUser.id)) : null;
+
   res.status(201).json({
     order: db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId),
     licenseCode: code,
+    autoActivated: Boolean(autoActivate),
+    plan: targetPlan,
+    user: updatedUser,
   });
 });
 

@@ -133,9 +133,11 @@ export function App() {
         {tab === 'store' && (
           <StorefrontView
             lang={lang}
+            currentUser={currentUser}
             onNavigate={navigate}
             onNotify={notify}
             onKeyIssued={(code) => setLastIssuedKey(code)}
+            onPlanUpgraded={(plan) => setUserPlan(plan)}
             onRefresh={refreshMods}
           />
         )}
@@ -155,6 +157,7 @@ export function App() {
             currentUser={currentUser}
             userPlan={userPlan}
             lastIssuedKey={lastIssuedKey}
+            onNavigateStore={() => navigate('store')}
             onUserChanged={handleUserChanged}
             onPlanUpgraded={(plan) => setUserPlan(plan)}
             onNotify={notify}

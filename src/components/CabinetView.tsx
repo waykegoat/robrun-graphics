@@ -1,5 +1,26 @@
 import React, { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Download, KeyRound, Lock, LogIn, LogOut, Mail, Play, Shield, Terminal, User, UserPlus } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  CreditCard,
+  Download,
+  FolderOpen,
+  KeyRound,
+  Lock,
+  LogIn,
+  LogOut,
+  Mail,
+  Play,
+  RefreshCw,
+  Shield,
+  Sparkles,
+  Terminal,
+  User,
+  UserPlus,
+  Zap,
+} from 'lucide-react';
 import { Lang } from '../i18n';
 import { dataClient, ModRecord, UserRecord } from '../services/dataClient';
 
@@ -9,6 +30,7 @@ interface CabinetViewProps {
   currentUser: UserRecord | null;
   userPlan: 'FREE' | 'PRO' | 'LIFETIME';
   lastIssuedKey: string | null;
+  onNavigateStore?: () => void;
   onUserChanged: (user: UserRecord | null) => void;
   onPlanUpgraded: (plan: 'FREE' | 'PRO' | 'LIFETIME') => void;
   onNotify: (msg: string) => void;
@@ -20,6 +42,7 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
   currentUser,
   userPlan,
   lastIssuedKey,
+  onNavigateStore,
   onUserChanged,
   onPlanUpgraded,
   onNotify,
@@ -41,6 +64,7 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
   const [showJson, setShowJson] = useState(false);
   const [installedIds, setInstalledIds] = useState<string[]>(['mod-fps-boost']);
   const [installingId, setInstallingId] = useState<string | null>(null);
+  const [isLauncherDownloading, setIsLauncherDownloading] = useState(false);
 
   useEffect(() => {
     if (lastIssuedKey) setKeyInput(lastIssuedKey);
@@ -127,8 +151,8 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
     if (mod.tier === 'PRO' && userPlan === 'FREE') {
       onNotify(
         lang === 'ru'
-          ? 'Активируйте PRO ключ в личном кабинете (демо: RRG-PRO-2026-DEMO)'
-          : 'Redeem a PRO key first (demo: RRG-PRO-2026-DEMO)'
+          ? 'Для этого пака требуется подписка PRO или Lifetime (активируйте ключ справа)'
+          : 'PRO or Lifetime tier required for this pack (redeem key on the right)'
       );
       return;
     }
@@ -137,8 +161,20 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
       setInstallingId(null);
       setInstalledIds((curr) => (curr.includes(mod.id) ? curr : [...curr, mod.id]));
       await dataClient.incrementDownload(mod.id);
-      onNotify(lang === 'ru' ? `${mod.title} установлен` : `${mod.title} installed`);
+      onNotify(lang === 'ru' ? `${mod.title} установлен в папку Steam` : `${mod.title} installed to Steam`);
     }, 550);
+  };
+
+  const handleDownloadLauncher = () => {
+    setIsLauncherDownloading(true);
+    setTimeout(() => {
+      setIsLauncherDownloading(false);
+      onNotify(
+        lang === 'ru'
+          ? 'Установщик RobRunGraphics-Setup.exe (v2.4.1) готов к запуску'
+          : 'RobRunGraphics-Setup.exe (v2.4.1) ready for installation'
+      );
+    }, 800);
   };
 
   // 1. UNCOMMITTED / NOT LOGGED IN STATE
@@ -361,15 +397,68 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
               : 'Manage your active subscription, linked hardware ID and local mod manifests.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="btn-ghost"
-          style={{ padding: '7px 12px', fontSize: 12 }}
-        >
-          <LogOut size={13} /> {lang === 'ru' ? 'Выйти' : 'Sign Out'}
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            onClick={handleDownloadLauncher}
+            className="btn-white"
+            style={{ padding: '7px 13px', fontSize: 12 }}
+          >
+            <Download size={13} /> {isLauncherDownloading ? '...' : lang === 'ru' ? 'Скачать лаунчер (.exe)' : 'Download Launcher (.exe)'}
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="btn-ghost"
+            style={{ padding: '7px 12px', fontSize: 12 }}
+          >
+            <LogOut size={13} /> {lang === 'ru' ? 'Выйти' : 'Sign Out'}
+          </button>
+        </div>
       </div>
+
+      {/* Quick Setup Onboarding Banner for FREE Users */}
+      {currentUser.plan === 'FREE' && (
+        <div
+          className="mono-card"
+          style={{
+            padding: '16px 20px',
+            marginBottom: 20,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 14,
+            border: '1px solid rgba(255,255,255,0.2)',
+            background: 'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <Sparkles size={20} color="#FFFFFF" />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 14.5 }}>
+                {lang === 'ru' ? 'У вас активен базовый бесплатный тариф (FREE)' : 'Basic Free Tier Active'}
+              </div>
+              <div style={{ fontSize: 12.5, color: '#A1A1AA', marginTop: 2 }}>
+                {lang === 'ru'
+                  ? 'Оформите подписку PRO или активируйте ключ справа для доступа к редуксу Noir Harbor и прицелам.'
+                  : 'Upgrade to PRO or activate your license key to unlock Noir Harbor Redux & reticles.'}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn-white"
+            style={{ padding: '8px 14px', fontSize: 12.5 }}
+            onClick={() => {
+              if (onNavigateStore) onNavigateStore();
+              else window.location.hash = '#/';
+            }}
+          >
+            <CreditCard size={13} /> {lang === 'ru' ? 'Выбрать тариф подписки' : 'Get PRO Subscription'}
+          </button>
+        </div>
+      )}
 
       <div className="grid-2" style={{ marginBottom: 24 }}>
         {/* User Profile Card */}
@@ -436,20 +525,37 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
 
       {/* Minimalist Desktop Launcher Control */}
       <div className="mono-card" style={{ overflow: 'hidden', marginBottom: 20 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid rgba(255,255,255,0.08)', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <img src="./assets/noir/keyart-chrome-stealth-emblem.png" alt="RRG" style={{ width: 22, height: 22, borderRadius: 5 }} />
             <span className="rrg-mono" style={{ fontSize: 12, fontWeight: 700 }}>LAUNCHER v2.4.1 • ROB RUN</span>
           </div>
-          <button type="button" className="btn-white" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => onNotify('Launching ROB RUN...')}>
-            <Play size={12} fill="#050507" /> {lang === 'ru' ? 'ЗАПУСТИТЬ ROB RUN' : 'LAUNCH'}
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ padding: '6px 12px', fontSize: 12 }}
+              onClick={() => onNotify(lang === 'ru' ? 'Папка Steam проверена: Steam/common/ROB RUN' : 'Steam directory verified')}
+            >
+              <FolderOpen size={13} /> {lang === 'ru' ? 'Папка игры' : 'Steam Folder'}
+            </button>
+            <button
+              type="button"
+              className="btn-white"
+              style={{ padding: '6px 14px', fontSize: 12 }}
+              onClick={() => onNotify(lang === 'ru' ? 'Запуск ROB RUN с активными модами...' : 'Launching ROB RUN with active packs...')}
+            >
+              <Play size={12} fill="#050507" /> {lang === 'ru' ? 'ЗАПУСТИТЬ ROB RUN' : 'LAUNCH ROB RUN'}
+            </button>
+          </div>
         </div>
 
         <div style={{ padding: 14, display: 'grid', gap: 8 }}>
           {mods.map((mod) => {
             const isInst = installedIds.includes(mod.id);
             const isBusy = installingId === mod.id;
+            const requiresPro = mod.tier === 'PRO' && userPlan === 'FREE';
+
             return (
               <div
                 key={mod.id}
@@ -471,28 +577,37 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
                       <span style={{ fontWeight: 700, fontSize: 14 }}>{mod.title}</span>
                       <span className={`status-pill ${mod.tier === 'PRO' ? 'pill-inverted' : 'pill-mono'}`}>{mod.tier}</span>
                     </div>
-                    <div className="rrg-mono" style={{ fontSize: 11, color: '#71717A' }}>{mod.version} • {mod.fpsDelta}</div>
+                    <div className="rrg-mono" style={{ fontSize: 11, color: '#71717A' }}>
+                      {mod.version} • {mod.fpsDelta} • {mod.sizeMb} MB
+                    </div>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className={isInst ? 'btn-ghost' : 'btn-white'}
-                  style={{ padding: '7px 13px', fontSize: 12 }}
-                  onClick={() => handleInstall(mod)}
-                >
-                  {isInst ? (
-                    <>
-                      <Check size={13} /> {lang === 'ru' ? 'Установлено' : 'Installed'}
-                    </>
-                  ) : isBusy ? (
-                    '...'
-                  ) : (
-                    <>
-                      <Download size={13} /> {lang === 'ru' ? 'Установить' : 'Install'}
-                    </>
-                  )}
-                </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {requiresPro ? (
+                    <span className="rrg-mono" style={{ fontSize: 11, color: '#71717A' }}>
+                      {lang === 'ru' ? 'Нужен PRO' : 'PRO Required'}
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={isInst ? 'btn-ghost' : 'btn-white'}
+                    style={{ padding: '7px 13px', fontSize: 12 }}
+                    onClick={() => handleInstall(mod)}
+                  >
+                    {isInst ? (
+                      <>
+                        <Check size={13} /> {lang === 'ru' ? 'Установлено' : 'Installed'}
+                      </>
+                    ) : isBusy ? (
+                      '...'
+                    ) : (
+                      <>
+                        <Download size={13} /> {lang === 'ru' ? 'Установить' : 'Install'}
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             );
           })}
