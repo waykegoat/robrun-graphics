@@ -249,17 +249,25 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
         <div
           ref={compareRef}
           className="compare-box mono-card"
-          onMouseMove={(e) => e.buttons === 1 && handleSliderMove(e.clientX)}
+          onMouseDown={(e) => handleSliderMove(e.clientX)}
+          onMouseMove={(e) => (e.buttons === 1 || e.buttons === 3) && handleSliderMove(e.clientX)}
+          onTouchStart={(e) => handleSliderMove(e.touches[0].clientX)}
           onTouchMove={(e) => handleSliderMove(e.touches[0].clientX)}
         >
+          {/* Base After image */}
           <img
             src="./assets/game/robrun-desert-after.jpg"
             alt="ROB RUN Redux After"
             className="compare-img"
           />
+
+          {/* Sliced Before image */}
           <div
             className="compare-cut"
-            style={{ clipPath: `inset(0 ${100 - sliderPct}% 0 0)` }}
+            style={{
+              clipPath: `polygon(0 0, ${sliderPct}% 0, ${sliderPct}% 100%, 0 100%)`,
+              WebkitClipPath: `polygon(0 0, ${sliderPct}% 0, ${sliderPct}% 100%, 0 100%)`,
+            }}
           >
             <img
               src="./assets/game/robrun-desert-before.jpg"
@@ -268,6 +276,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             />
           </div>
 
+          {/* Divider line & handle */}
           <div className="compare-line" style={{ left: `${sliderPct}%` }}>
             <div className="compare-handle">
               <SlidersHorizontal size={14} color="#050507" />
