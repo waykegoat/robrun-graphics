@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgPlate" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111524"/>
+      <stop offset="100%" stop-color="#06070C"/>
+    </linearGradient>
+    <radialGradient id="topGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(150 110) rotate(45) scale(360)">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#8B5CF6" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#06070C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="amberGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(390 400) rotate(45) scale(240)">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#06070C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="borderGlow" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#8B5CF6" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="rrgFrame" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="55%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="rrgChassis" x1="20" y1="16" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#192038"/>
+      <stop offset="100%" stop-color="#0A0C14"/>
+    </linearGradient>
+    <linearGradient id="rrgBlade" x1="34" y1="34" x2="94" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#E0E7FF"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <linearGradient id="rrgLoot" x1="55" y1="48" x2="69" y2="59" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#bgPlate)" stroke="url(#borderGlow)" stroke-width="6"/>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#topGlow)"/>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#amberGlow)"/>
+  <g transform="translate(64 64) scale(3)">
+    <path d="M32 14 H104 L114 30 L96 114 H24 L14 98 Z" fill="url(#rrgChassis)" stroke="url(#rrgFrame)" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M36 22 H99 L106 33 L91 106 H29 L22 95 Z" stroke="#818CF8" stroke-opacity="0.32" stroke-width="1.5"/>
+    <path d="M40 36 H53 L42 92 H29 Z" fill="url(#rrgBlade)"/>
+    <path d="M51 36 H86 L94 45 L89 65 L77 72 H46 L48 61 H75 L79 58 L81 48 L77 46 H49 Z" fill="url(#rrgBlade)"/>
+    <path d="M59 71 H74 L89 92 H73 Z" fill="url(#rrgFrame)"/>
+    <path d="M62 49 L69 53.5 L62 58 L55 53.5 Z" fill="url(#rrgLoot)"/>
+    <path d="M84 74 L92 74 L88 92 H81 Z" fill="#F59E0B" fill-opacity="0.95"/>
+  </g>
+</svg>
