@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
-import { db, writeAudit } from './db.js';
+import { db, writeAudit, hashPassword } from './db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -14,6 +14,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 3001);
 const ADMIN_PASS = process.env.ADMIN_PASS || 'robrun-admin';
 const activeAdminTokens = new Set(['demo-admin-token']);
+const activeUserSessions = new Map(); // token -> { userId, username }
 
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
@@ -64,6 +65,98 @@ app.post('/api/auth/admin', (req, res) => {
   activeAdminTokens.add(token);
   writeAudit('admin', 'LOGIN', 'admin-console', 'Admin authenticated via password');
   res.json({ token, role: 'superadmin' });
+});
+
+// User auth (Cabinet)
+function mapUser(u) {
+  return {
+    id: u.id,
+    username: u.username,
+    email: u.email,
+    discord_tag: u.discord_tag,
+    plan: u.plan,
+    hwid: u.hwid,
+    status: u.status,
+    created_at: u.created_at,
+  };
+}
+
+app.post('/api/auth/register', (req, res) => {
+  const { username, email, password, discord_tag } = req.body || {};
+  if (!username || !email || !password) {
+    return res.status(400).json({ error: 'Username, email and password are required' });
+  }
+  const cleanUser = String(username).trim();
+  const cleanEmail = String(email).trim().toLowerCase();
+
+  const existing = db.prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = ?').get(cleanUser, cleanEmail);
+  if (existing) {
+    return res.status(409).json({ error: 'Username or email already registered' });
+  }
+
+  const id = `usr-${crypto.randomUUID().slice(0, 8)}`;
+  const hash = hashPassword(password);
+  const now = new Date().toISOString();
+  const discord = discord_tag ? String(discord_tag).trim() : `${cleanUser}#0001`;
+
+  db.prepare(`
+    INSERT INTO users (id, username, email, password_hash, discord_tag, plan, hwid, status, created_at)
+    VALUES (?, ?, ?, ?, ?, 'FREE', NULL, 'ACTIVE', ?)
+  `).run(id, cleanUser, cleanEmail, hash, discord, now);
+
+  const token = `usr_tok_${crypto.randomBytes(24).toString('hex')}`;
+  activeUserSessions.set(token, { userId: id, username: cleanUser });
+  writeAudit(cleanUser, 'USER_REGISTER', id, `Registered with ${cleanEmail}`);
+
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  res.status(201).json({ token, user: mapUser(user) });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const { login, password } = req.body || {};
+  if (!login || !password) {
+    return res.status(400).json({ error: 'Login and password are required' });
+  }
+  const cleanLogin = String(login).trim().toLowerCase();
+  const user = db.prepare('SELECT * FROM users WHERE LOWER(username) = ? OR LOWER(email) = ?').get(cleanLogin, cleanLogin);
+  if (!user) {
+    return res.status(401).json({ error: 'User not found' });
+  }
+  if (user.status === 'BANNED') {
+    return res.status(403).json({ error: 'Account has been suspended' });
+  }
+
+  const hash = hashPassword(password);
+  if (user.password_hash !== hash) {
+    return res.status(401).json({ error: 'Invalid password' });
+  }
+
+  const token = `usr_tok_${crypto.randomBytes(24).toString('hex')}`;
+  activeUserSessions.set(token, { userId: user.id, username: user.username });
+  writeAudit(user.username, 'USER_LOGIN', user.id, 'User signed in');
+
+  res.json({ token, user: mapUser(user) });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const authHeader = req.headers['authorization'] || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  const session = activeUserSessions.get(token);
+  if (!session) {
+    return res.status(401).json({ error: 'Not authenticated' });
+  }
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(session.userId);
+  if (!user) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+  res.json({ user: mapUser(user) });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const authHeader = req.headers['authorization'] || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  activeUserSessions.delete(token);
+  res.json({ ok: true });
 });
 
 // Public / Admin Mods

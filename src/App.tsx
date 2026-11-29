@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Home, Layers, Shield, User } from 'lucide-react';
+import { CheckCircle2, Home, Layers, Shield, User, LogIn } from 'lucide-react';
 import { Lang } from './i18n';
-import { dataClient, ModRecord } from './services/dataClient';
+import { dataClient, ModRecord, UserRecord } from './services/dataClient';
 import { StorefrontView } from './components/StorefrontView';
 import { CatalogView } from './components/CatalogView';
 import { CabinetView } from './components/CabinetView';
@@ -21,7 +21,11 @@ export function App() {
   const [lang, setLang] = useState<Lang>('ru');
   const [tab, setTab] = useState<RouteTab>(parseHashTab);
   const [mods, setMods] = useState<ModRecord[]>([]);
-  const [userPlan, setUserPlan] = useState<'FREE' | 'PRO' | 'LIFETIME'>('FREE');
+  const [currentUser, setCurrentUser] = useState<UserRecord | null>(() => dataClient.getCurrentUser());
+  const [userPlan, setUserPlan] = useState<'FREE' | 'PRO' | 'LIFETIME'>(() => {
+    const u = dataClient.getCurrentUser();
+    return u?.plan || 'FREE';
+  });
   const [lastIssuedKey, setLastIssuedKey] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -47,10 +51,20 @@ export function App() {
     window.addEventListener('hashchange', onHash);
     (async () => {
       await dataClient.detectBackend();
+      const u = dataClient.getCurrentUser();
+      if (u) {
+        setCurrentUser(u);
+        setUserPlan(u.plan);
+      }
       await refreshMods();
     })();
     return () => window.removeEventListener('hashchange', onHash);
   }, [refreshMods]);
+
+  const handleUserChanged = (u: UserRecord | null) => {
+    setCurrentUser(u);
+    setUserPlan(u?.plan || 'FREE');
+  };
 
   return (
     <div className="app-shell">
@@ -88,9 +102,15 @@ export function App() {
               className={`profile-btn ${tab === 'cabinet' ? 'active' : ''}`}
               onClick={() => navigate('cabinet')}
             >
-              <User size={14} />
-              <span>{lang === 'ru' ? 'Профиль' : 'Profile'}</span>
-              {userPlan !== 'FREE' && (
+              {currentUser ? <User size={14} /> : <LogIn size={14} />}
+              <span>
+                {currentUser
+                  ? currentUser.username
+                  : lang === 'ru'
+                  ? 'Войти'
+                  : 'Sign In'}
+              </span>
+              {currentUser && userPlan !== 'FREE' && (
                 <span className="rrg-mono" style={{ fontSize: 10, padding: '1px 5px', borderRadius: 4, background: tab === 'cabinet' ? '#050507' : '#FFFFFF', color: tab === 'cabinet' ? '#FFFFFF' : '#050507' }}>
                   {userPlan}
                 </span>
@@ -132,8 +152,10 @@ export function App() {
           <CabinetView
             lang={lang}
             mods={mods}
+            currentUser={currentUser}
             userPlan={userPlan}
             lastIssuedKey={lastIssuedKey}
+            onUserChanged={handleUserChanged}
             onPlanUpgraded={(plan) => setUserPlan(plan)}
             onNotify={notify}
           />

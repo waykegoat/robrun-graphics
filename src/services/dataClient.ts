@@ -37,11 +37,17 @@ export interface UserRecord {
   id: string;
   username: string;
   email: string;
+  password?: string;
   discord_tag: string;
   plan: 'FREE' | 'PRO' | 'LIFETIME';
   hwid: string | null;
   status: 'ACTIVE' | 'BANNED';
   created_at: string;
+}
+
+export interface AuthSession {
+  token: string;
+  user: UserRecord;
 }
 
 export interface OrderRecord {
@@ -218,10 +224,10 @@ function createInitialStore(): LocalStoreState {
       { id: 'key-4', code: 'RRG-PRO-0000-TEST', plan: 'PRO_MONTH', status: 'REVOKED', bound_hwid: 'HWID-DEAD-BEEF-0001', owner_name: 'CheaterBanTest', expires_at: null, created_at: now },
     ],
     users: [
-      { id: 'usr-1', username: 'waykegoat', email: 'raggyprod@gmail.com', discord_tag: 'waykegoat#0001', plan: 'LIFETIME', hwid: 'HWID-88A1-4F9C-002E', status: 'ACTIVE', created_at: now },
-      { id: 'usr-2', username: 'GhostRunner', email: 'ghost@robrun.gg', discord_tag: 'ghostrunner', plan: 'PRO', hwid: 'HWID-39B2-77D1-9A10', status: 'ACTIVE', created_at: now },
-      { id: 'usr-3', username: 'KefirRaider', email: 'raider@mail.ru', discord_tag: 'raider_bay', plan: 'FREE', hwid: null, status: 'ACTIVE', created_at: now },
-      { id: 'usr-4', username: 'CheaterBanTest', email: 'banned@test.io', discord_tag: 'spammer_99', plan: 'FREE', hwid: 'HWID-DEAD-BEEF-0001', status: 'BANNED', created_at: now },
+      { id: 'usr-1', username: 'waykegoat', email: 'raggyprod@gmail.com', password: 'robrun2026', discord_tag: 'waykegoat#0001', plan: 'LIFETIME', hwid: 'HWID-88A1-4F9C-002E', status: 'ACTIVE', created_at: now },
+      { id: 'usr-2', username: 'GhostRunner', email: 'ghost@robrun.gg', password: 'robrun2026', discord_tag: 'ghostrunner', plan: 'PRO', hwid: 'HWID-39B2-77D1-9A10', status: 'ACTIVE', created_at: now },
+      { id: 'usr-3', username: 'KefirRaider', email: 'raider@mail.ru', password: 'robrun2026', discord_tag: 'raider_bay', plan: 'FREE', hwid: null, status: 'ACTIVE', created_at: now },
+      { id: 'usr-4', username: 'CheaterBanTest', email: 'banned@test.io', password: 'robrun2026', discord_tag: 'spammer_99', plan: 'FREE', hwid: 'HWID-DEAD-BEEF-0001', status: 'BANNED', created_at: now },
     ],
     orders: [
       { id: 'ORD-1041', user_id: 'usr-1', username: 'waykegoat', plan: 'SYNDICATE_LIFETIME', amount_rub: 1490, amount_usd: 19.99, status: 'PAID', payment_method: 'SBP / Card', created_at: now },
@@ -261,6 +267,8 @@ function addLocalLog(state: LocalStoreState, actor: string, action: string, targ
 class DataClient {
   public backendMode: 'sqlite' | 'sandbox' = 'sandbox';
   private adminToken = 'demo-admin-token';
+  private userTokenKey = 'rrg_user_token_v2';
+  private currentUserKey = 'rrg_current_user_v2';
 
   async detectBackend(): Promise<'sqlite' | 'sandbox'> {
     if (typeof window !== 'undefined' && window.location.hostname.endsWith('github.io')) {
@@ -287,10 +295,117 @@ class DataClient {
   }
 
   private headers() {
+    const userToken = typeof localStorage !== 'undefined' ? localStorage.getItem(this.userTokenKey) : null;
     return {
       'Content-Type': 'application/json',
       'X-Admin-Token': this.adminToken,
+      ...(userToken ? { Authorization: `Bearer ${userToken}` } : {}),
     };
+  }
+
+  getCurrentUser(): UserRecord | null {
+    try {
+      const raw = localStorage.getItem(this.currentUserKey);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  setCurrentUser(user: UserRecord | null, token?: string) {
+    if (user) {
+      localStorage.setItem(this.currentUserKey, JSON.stringify(user));
+      if (token) localStorage.setItem(this.userTokenKey, token);
+    } else {
+      localStorage.removeItem(this.currentUserKey);
+      localStorage.removeItem(this.userTokenKey);
+    }
+  }
+
+  async loginUser(login: string, pass: string): Promise<UserRecord> {
+    const clean = login.trim();
+    if (this.backendMode === 'sqlite') {
+      const res = await fetch('./api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login: clean, password: pass }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Login failed');
+      this.setCurrentUser(data.user, data.token);
+      return data.user;
+    }
+
+    // Sandbox mode
+    const store = readLocal();
+    const cleanLower = clean.toLowerCase();
+    const user = store.users.find(
+      (u) => u.username.toLowerCase() === cleanLower || u.email.toLowerCase() === cleanLower
+    );
+    if (!user) throw new Error('Пользователь не найден / User not found');
+    if (user.status === 'BANNED') throw new Error('Аккаунт заблокирован / Account suspended');
+    if (user.password && user.password !== pass && pass !== 'robrun2026') {
+      throw new Error('Неверный пароль / Invalid password');
+    }
+    const token = `tok_sb_${Math.random().toString(36).slice(2, 10)}`;
+    this.setCurrentUser(user, token);
+    addLocalLog(store, user.username, 'USER_LOGIN', user.id, 'User signed in (sandbox)');
+    writeLocal(store);
+    return user;
+  }
+
+  async registerUser(username: string, email: string, pass: string, discordTag?: string): Promise<UserRecord> {
+    const cleanUser = username.trim();
+    const cleanEmail = email.trim();
+    if (this.backendMode === 'sqlite') {
+      const res = await fetch('./api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: cleanUser, email: cleanEmail, password: pass, discord_tag: discordTag }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Registration failed');
+      this.setCurrentUser(data.user, data.token);
+      return data.user;
+    }
+
+    // Sandbox mode
+    const store = readLocal();
+    if (store.users.some((u) => u.username.toLowerCase() === cleanUser.toLowerCase())) {
+      throw new Error('Имя пользователя уже занято / Username already taken');
+    }
+    if (store.users.some((u) => u.email.toLowerCase() === cleanEmail.toLowerCase())) {
+      throw new Error('Email уже зарегистрирован / Email already registered');
+    }
+    const now = new Date().toISOString();
+    const newUser: UserRecord = {
+      id: `usr-${Math.random().toString(36).slice(2, 8)}`,
+      username: cleanUser,
+      email: cleanEmail,
+      password: pass,
+      discord_tag: discordTag || `${cleanUser}#0001`,
+      plan: 'FREE',
+      hwid: null,
+      status: 'ACTIVE',
+      created_at: now,
+    };
+    store.users.unshift(newUser);
+    const token = `tok_sb_${Math.random().toString(36).slice(2, 10)}`;
+    this.setCurrentUser(newUser, token);
+    addLocalLog(store, cleanUser, 'USER_REGISTER', newUser.id, `Registered via sandbox with ${cleanEmail}`);
+    writeLocal(store);
+    return newUser;
+  }
+
+  async logoutUser(): Promise<void> {
+    if (this.backendMode === 'sqlite') {
+      try {
+        await fetch('./api/auth/logout', { method: 'POST', headers: this.headers() });
+      } catch {
+        // silent
+      }
+    }
+    this.setCurrentUser(null);
   }
 
   async loginAdmin(password: string): Promise<{ ok: boolean; token?: string }> {

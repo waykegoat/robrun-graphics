@@ -1,7 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+export function hashPassword(plain) {
+  return crypto.createHash('sha256').update(String(plain)).digest('hex');
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.join(__dirname, 'data');
@@ -47,8 +52,9 @@ db.exec(`
 
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
-    username TEXT NOT NULL,
-    email TEXT NOT NULL,
+    username TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
     discord_tag TEXT NOT NULL,
     plan TEXT NOT NULL,
     hwid TEXT,
@@ -205,13 +211,14 @@ if (existingMods.cnt === 0) {
   }
 
   const insertUser = db.prepare(`
-    INSERT INTO users (id, username, email, discord_tag, plan, hwid, status, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO users (id, username, email, password_hash, discord_tag, plan, hwid, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
-  insertUser.run('usr-1', 'waykegoat', 'raggyprod@gmail.com', 'waykegoat#0001', 'LIFETIME', 'HWID-88A1-4F9C-002E', 'ACTIVE', now);
-  insertUser.run('usr-2', 'GhostRunner', 'ghost@robrun.gg', 'ghostrunner', 'PRO', 'HWID-39B2-77D1-9A10', 'ACTIVE', now);
-  insertUser.run('usr-3', 'KefirRaider', 'raider@mail.ru', 'raider_bay', 'FREE', null, 'ACTIVE', now);
-  insertUser.run('usr-4', 'CheaterBanTest', 'banned@test.io', 'spammer_99', 'FREE', 'HWID-DEAD-BEEF-0001', 'BANNED', now);
+  const demoHash = hashPassword('robrun2026');
+  insertUser.run('usr-1', 'waykegoat', 'raggyprod@gmail.com', demoHash, 'waykegoat#0001', 'LIFETIME', 'HWID-88A1-4F9C-002E', 'ACTIVE', now);
+  insertUser.run('usr-2', 'GhostRunner', 'ghost@robrun.gg', demoHash, 'ghostrunner', 'PRO', 'HWID-39B2-77D1-9A10', 'ACTIVE', now);
+  insertUser.run('usr-3', 'KefirRaider', 'raider@mail.ru', demoHash, 'raider_bay', 'FREE', null, 'ACTIVE', now);
+  insertUser.run('usr-4', 'CheaterBanTest', 'banned@test.io', demoHash, 'spammer_99', 'FREE', 'HWID-DEAD-BEEF-0001', 'BANNED', now);
 
   const insertKey = db.prepare(`
     INSERT INTO license_keys (id, code, plan, status, bound_hwid, owner_name, expires_at, created_at)
