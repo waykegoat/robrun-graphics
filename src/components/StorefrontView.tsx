@@ -218,24 +218,32 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
       <section style={{ marginBottom: 56 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
           <div>
-            <h2 className="section-title" style={{ marginBottom: 4 }}>
-              {lang === 'ru' ? 'До и после установки' : 'Before & After'}
+            <div className="rrg-mono" style={{ fontSize: 11, color: '#71717A', letterSpacing: '0.05em' }}>
+              {lang === 'ru' ? 'РЕАЛЬНЫЙ ГЕЙМПЛЕЙ ROB RUN' : 'REAL IN-GAME SCREENSHOTS'}
+            </div>
+            <h2 className="section-title" style={{ marginBottom: 4, marginTop: 4 }}>
+              {lang === 'ru' ? 'Сравнение графики (До / После)' : 'Graphics Comparison (Before / After)'}
             </h2>
             <p className="section-sub">
               {lang === 'ru'
-                ? 'Сравнение стандартного рендера и сборки RRG Noir Redux.'
-                : 'Vanilla rendering vs RRG Noir Redux lighting & reflections.'}
+                ? 'Стандартный блеклый рендер Rob Run против сборки RRG с чистым небом, глубиной теней и прорисовкой каньонов.'
+                : 'Vanilla washed out lighting vs RRG Graphics with crisp sky gradient, sharp mountain depth and clean contrast.'}
             </p>
           </div>
-          <input
-            type="range"
-            min={4}
-            max={96}
-            value={sliderPct}
-            onChange={(e) => setSliderPct(Number(e.target.value))}
-            style={{ width: 140, accentColor: '#FFFFFF', cursor: 'ew-resize' }}
-            aria-label="Compare slider position"
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span className="rrg-mono" style={{ fontSize: 11.5, color: '#A1A1AA' }}>
+              {sliderPct}%
+            </span>
+            <input
+              type="range"
+              min={4}
+              max={96}
+              value={sliderPct}
+              onChange={(e) => setSliderPct(Number(e.target.value))}
+              style={{ width: 140, accentColor: '#FFFFFF', cursor: 'ew-resize' }}
+              aria-label="Compare slider position"
+            />
+          </div>
         </div>
 
         <div
@@ -245,7 +253,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           onTouchMove={(e) => handleSliderMove(e.touches[0].clientX)}
         >
           <img
-            src="./assets/generated/redux-after.png"
+            src="./assets/game/robrun-desert-after.jpg"
             alt="ROB RUN Redux After"
             className="compare-img"
           />
@@ -254,7 +262,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             style={{ clipPath: `inset(0 ${100 - sliderPct}% 0 0)` }}
           >
             <img
-              src="./assets/generated/redux-before.png"
+              src="./assets/game/robrun-desert-before.jpg"
               alt="ROB RUN Vanilla Before"
               className="compare-img"
             />
@@ -266,8 +274,8 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             </div>
           </div>
 
-          <div className="compare-tag tag-left">VANILLA</div>
-          <div className="compare-tag tag-right">RRG NOIR REDUX</div>
+          <div className="compare-tag tag-left">VANILLA (ДО)</div>
+          <div className="compare-tag tag-right">RRG OVERHAUL (ПОСЛЕ)</div>
         </div>
       </section>
 
