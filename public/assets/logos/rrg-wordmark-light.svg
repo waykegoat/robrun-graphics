@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 128" fill="none">
+  <defs>
+    <linearGradient id="rrgFrameL" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="60%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <linearGradient id="pillGradL" x1="148" y1="76" x2="324" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="65%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(4 4) scale(0.94)">
+    <path d="M32 14 H104 L114 30 L96 114 H24 L14 98 Z" fill="#0F172A" stroke="url(#rrgFrameL)" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M40 36 H53 L42 92 H29 Z" fill="#FFFFFF"/>
+    <path d="M51 36 H86 L94 45 L89 65 L77 72 H46 L48 61 H75 L79 58 L81 48 L77 46 H49 Z" fill="#FFFFFF"/>
+    <path d="M59 71 H74 L89 92 H73 Z" fill="url(#rrgFrameL)"/>
+    <path d="M62 49 L69 53.5 L62 58 L55 53.5 Z" fill="#F59E0B"/>
+    <path d="M84 74 L92 74 L88 92 H81 Z" fill="#F59E0B"/>
+  </g>
+  <text x="148" y="64" fill="#0F172A" font-family="Unbounded, Inter, system-ui, sans-serif" font-weight="800" font-size="38" letter-spacing="1.5">ROB RUN</text>
+  <rect x="148" y="76" width="176" height="28" rx="7" fill="url(#pillGradL)"/>
+  <text x="236" y="95" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, Inter, monospace" font-weight="700" font-size="16" letter-spacing="4">GRAPHICS</text>
+  <text x="338" y="95" fill="#475569" font-family="JetBrains Mono, monospace" font-weight="600" font-size="13" letter-spacing="1.5">SAAS VISUAL SUITE</text>
+</svg>

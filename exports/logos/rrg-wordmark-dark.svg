@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 128" fill="none">
+  <defs>
+    <linearGradient id="rrgFrame" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="55%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="rrgChassis" x1="20" y1="16" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171C2E"/>
+      <stop offset="100%" stop-color="#090B12"/>
+    </linearGradient>
+    <linearGradient id="rrgBlade" x1="34" y1="34" x2="94" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <linearGradient id="pillGrad" x1="154" y1="74" x2="340" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1"/>
+      <stop offset="65%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(4 4) scale(0.94)">
+    <path d="M32 14 H104 L114 30 L96 114 H24 L14 98 Z" fill="url(#rrgChassis)" stroke="url(#rrgFrame)" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M40 36 H53 L42 92 H29 Z" fill="url(#rrgBlade)"/>
+    <path d="M51 36 H86 L94 45 L89 65 L77 72 H46 L48 61 H75 L79 58 L81 48 L77 46 H49 Z" fill="url(#rrgBlade)"/>
+    <path d="M59 71 H74 L89 92 H73 Z" fill="url(#rrgFrame)"/>
+    <path d="M62 49 L69 53.5 L62 58 L55 53.5 Z" fill="#F59E0B"/>
+    <path d="M84 74 L92 74 L88 92 H81 Z" fill="#F59E0B"/>
+  </g>
+  <text x="148" y="64" fill="#F8FAFC" font-family="Unbounded, Inter, system-ui, sans-serif" font-weight="800" font-size="38" letter-spacing="1.5">ROB RUN</text>
+  <rect x="148" y="76" width="176" height="28" rx="7" fill="url(#pillGrad)"/>
+  <text x="236" y="95" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, Inter, monospace" font-weight="700" font-size="16" letter-spacing="4">GRAPHICS</text>
+  <text x="338" y="95" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-weight="600" font-size="13" letter-spacing="1.5">SAAS VISUAL SUITE</text>
+</svg>

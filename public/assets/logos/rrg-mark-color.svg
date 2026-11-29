@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="rrgFrame" x1="16" y1="16" x2="112" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="55%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="rrgChassis" x1="20" y1="16" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171C2E"/>
+      <stop offset="100%" stop-color="#090B12"/>
+    </linearGradient>
+    <linearGradient id="rrgBlade" x1="34" y1="34" x2="94" y2="94" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="60%" stop-color="#E0E7FF"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="rrgLoot" x1="64" y1="44" x2="80" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#EA580C"/>
+    </linearGradient>
+  </defs>
+  <!-- Slanted Hexagonal Kinetic Shield -->
+  <path d="M32 14 H104 L114 30 L96 114 H24 L14 98 Z" fill="url(#rrgChassis)" stroke="url(#rrgFrame)" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Inner Telemetry Chamfer Line -->
+  <path d="M36 22 H99 L106 33 L91 106 H29 L22 95 Z" stroke="#6366F1" stroke-opacity="0.28" stroke-width="1.5"/>
+  <!-- Kinetic R Left Pillar -->
+  <path d="M40 36 H53 L42 92 H29 Z" fill="url(#rrgBlade)"/>
+  <!-- Upper R Visor Frame -->
+  <path d="M51 36 H86 L94 45 L89 65 L77 72 H46 L48 61 H75 L79 58 L81 48 L77 46 H49 Z" fill="url(#rrgBlade)"/>
+  <!-- Kinetic R Kick Leg + Speed Slash -->
+  <path d="M59 71 H74 L89 92 H73 Z" fill="url(#rrgFrame)"/>
+  <!-- Loot Prism Core Accent -->
+  <path d="M62 49 L69 53.5 L62 58 L55 53.5 Z" fill="url(#rrgLoot)"/>
+  <!-- Bottom Right Speed Notch -->
+  <path d="M84 74 L92 74 L88 92 H81 Z" fill="#F59E0B" fill-opacity="0.9"/>
+</svg>

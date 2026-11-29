@@ -1,0 +1,69 @@
+/* ==========================================================================
+   ROB RUN GRAPHICS — Design System Tokens (v1.0)
+   Hybrid Identity: Network Graphics Cyber-Indigo + ROB RUN Looty Bay Amber
+   ========================================================================== */
+
+:root {
+  /* Core Surfaces (Obsidian & Asphalt) */
+  --rrg-bg-void: #07080d;
+  --rrg-bg-base: #0a0c14;
+  --rrg-bg-surface: #0f121e;
+  --rrg-bg-elevated: #161b2c;
+  --rrg-bg-hover: #1d2338;
+  --rrg-bg-glass: rgba(15, 18, 30, 0.76);
+
+  /* Text Hierarchy */
+  --rrg-text-primary: #f8fafc;
+  --rrg-text-secondary: #a1acc5;
+  --rrg-text-muted: #64708d;
+  --rrg-text-inverse: #07080d;
+
+  /* Network Graphics DNA — Primary Electric Indigo & Violet */
+  --rrg-indigo-400: #818cf8;
+  --rrg-indigo-500: #6366f1;
+  --rrg-indigo-600: #4f46e5;
+  --rrg-violet-400: #a78bfa;
+  --rrg-violet-500: #8b5cf6;
+  --rrg-violet-600: #7c3aed;
+  --rrg-plasma-500: #a855f7;
+
+  /* ROB RUN DNA — Loot Gold, Contraband Amber & Tactical Telemetry */
+  --rrg-amber-300: #fcd34d;
+  --rrg-amber-400: #fbbf24;
+  --rrg-amber-500: #f59e0b;
+  --rrg-amber-600: #d97706;
+  --rrg-cyan-400: #22d3ee;
+  --rrg-emerald-400: #34d399;
+  --rrg-emerald-500: #10b981;
+  --rrg-crimson-500: #ef4444;
+
+  /* Borders & Hairlines */
+  --rrg-border-subtle: rgba(148, 163, 184, 0.12);
+  --rrg-border-indigo: rgba(99, 102, 241, 0.28);
+  --rrg-border-bright: rgba(167, 139, 250, 0.5);
+  --rrg-border-amber: rgba(245, 158, 11, 0.35);
+
+  /* Brand Gradients */
+  --rrg-grad-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #a855f7 100%);
+  --rrg-grad-hybrid: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #f59e0b 100%);
+  --rrg-grad-loot: linear-gradient(135deg, #fbbf24 0%, #f59e0b 60%, #ea580c 100%);
+  --rrg-grad-surface: linear-gradient(180deg, rgba(22, 27, 44, 0.85) 0%, rgba(10, 12, 20, 0.96) 100%);
+
+  /* Glow & Elevation */
+  --rrg-shadow-card: 0 20px 50px -12px rgba(0, 0, 0, 0.65);
+  --rrg-glow-indigo: 0 0 32px rgba(99, 102, 241, 0.35);
+  --rrg-glow-violet: 0 0 40px rgba(139, 92, 246, 0.32);
+  --rrg-glow-amber: 0 0 28px rgba(245, 158, 11, 0.3);
+
+  /* Typography */
+  --rrg-font-display: 'Unbounded', 'Inter', system-ui, sans-serif;
+  --rrg-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --rrg-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Radii & Spacing */
+  --rrg-radius-xs: 6px;
+  --rrg-radius-sm: 10px;
+  --rrg-radius-md: 14px;
+  --rrg-radius-lg: 20px;
+  --rrg-radius-xl: 28px;
+}
