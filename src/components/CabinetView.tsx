@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Download, FolderCheck, KeyRound, Play, Terminal } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Download, KeyRound, Play, Terminal } from 'lucide-react';
 import { Lang } from '../i18n';
 import { dataClient, ModRecord } from '../services/dataClient';
 
@@ -24,6 +24,7 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
   const [username, setUsername] = useState('waykegoat');
   const [hwid] = useState('HWID-WIN11-8F4A-91C2');
   const [manifestJson, setManifestJson] = useState<string>('');
+  const [showJson, setShowJson] = useState(false);
   const [installedIds, setInstalledIds] = useState<string[]>(['mod-fps-boost']);
   const [installingId, setInstallingId] = useState<string | null>(null);
 
@@ -47,8 +48,8 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
       onPlanUpgraded(res.plan);
       onNotify(
         lang === 'ru'
-          ? `Ключ активирован! Ваш статус: ${res.plan}`
-          : `License activated! Active tier: ${res.plan}`
+          ? `Ключ активирован. Статус: ${res.plan}`
+          : `License activated. Tier: ${res.plan}`
       );
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Activation error');
@@ -59,8 +60,8 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
     if (mod.tier === 'PRO' && userPlan === 'FREE') {
       onNotify(
         lang === 'ru'
-          ? 'Сначала активируйте PRO ключ справа (демо: RRG-PRO-2026-DEMO)'
-          : 'Activate a PRO key first (demo: RRG-PRO-2026-DEMO)'
+          ? 'Активируйте PRO ключ справа (демо: RRG-PRO-2026-DEMO)'
+          : 'Redeem a PRO key first (demo: RRG-PRO-2026-DEMO)'
       );
       return;
     }
@@ -69,32 +70,28 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
       setInstallingId(null);
       setInstalledIds((curr) => (curr.includes(mod.id) ? curr : [...curr, mod.id]));
       await dataClient.incrementDownload(mod.id);
-      onNotify(lang === 'ru' ? `${mod.title} установлен в Steam/ROB RUN` : `${mod.title} installed`);
-    }, 650);
+      onNotify(lang === 'ru' ? `${mod.title} установлен` : `${mod.title} installed`);
+    }, 550);
   };
 
   return (
     <div>
       <div className="section-header">
-        <span className="status-pill pill-mono" style={{ marginBottom: 10 }}>
-          CLIENT CABINET &amp; LAUNCHER API
-        </span>
-        <h2 className="section-title">{lang === 'ru' ? 'Личный кабинет и Лаунчер' : 'Client Cabinet & Launcher'}</h2>
+        <h2 className="section-title">{lang === 'ru' ? 'Профиль и лаунчер' : 'Profile & Launcher'}</h2>
         <p className="section-sub">
           {lang === 'ru'
-            ? 'Активируйте лицензионный ключ, привяжите HWID и посмотрите, как десктопный лаунчер получает JSON-манифест модов с сервера.'
-            : 'Redeem license keys, bind your HWID and inspect the live Desktop Launcher JSON manifest.'}
+            ? 'Активация лицензионного ключа и управление установленными сборками.'
+            : 'Redeem license keys and manage installed ROB RUN packs.'}
         </p>
       </div>
 
-      <div className="grid-2" style={{ marginBottom: 28 }}>
-        {/* Account & HWID Status */}
-        <div className="mono-card" style={{ padding: 22, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}>
+      <div className="grid-2" style={{ marginBottom: 24 }}>
+        <div className="mono-card" style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <img src="./assets/noir/keyart-chrome-stealth-emblem.png" alt="Avatar" style={{ width: 48, height: 48, borderRadius: 10 }} />
+              <img src="./assets/noir/keyart-chrome-stealth-emblem.png" alt="Avatar" style={{ width: 44, height: 44, borderRadius: 9 }} />
               <div>
-                <div style={{ fontWeight: 800, fontSize: 17 }}>{username}</div>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>{username}</div>
                 <div className="rrg-mono" style={{ fontSize: 11, color: '#71717A' }}>{hwid}</div>
               </div>
             </div>
@@ -103,63 +100,42 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
             </span>
           </div>
 
-          <div style={{ padding: 14, borderRadius: 10, background: '#07080A', border: '1px solid rgba(255,255,255,0.09)', display: 'grid', gap: 8, fontSize: 13 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#71717A' }}>{lang === 'ru' ? 'Путь к игре:' : 'Game Path:'}</span>
-              <span className="rrg-mono" style={{ color: '#E4E4E7' }}>Steam\common\ROB RUN</span>
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#71717A' }}>{lang === 'ru' ? 'Режим хранилища:' : 'Backend Mode:'}</span>
-              <span className="rrg-mono" style={{ color: '#E4E4E7' }}>
-                {dataClient.backendMode === 'sqlite' ? 'SQLITE LIVE API' : 'GH-PAGES SANDBOX'}
-              </span>
-            </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            <span style={{ color: '#71717A' }}>Steam Path</span>
+            <span className="rrg-mono" style={{ color: '#D4D4D8' }}>Steam\common\ROB RUN</span>
           </div>
         </div>
 
-        {/* Key Activation Form */}
-        <form onSubmit={handleRedeem} className="mono-card" style={{ padding: 22, display: 'grid', gap: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15 }}>
-            <KeyRound size={16} /> {lang === 'ru' ? 'Активация лицензионного ключа' : 'Redeem License Key'}
+        <form onSubmit={handleRedeem} className="mono-card" style={{ padding: 20, display: 'grid', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14.5 }}>
+            <KeyRound size={15} /> {lang === 'ru' ? 'Активация ключа' : 'Activate License Key'}
           </div>
           <div className="grid-2" style={{ gap: 10 }}>
-            <input
-              className="mono-input"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Username"
-            />
-            <input
-              className="mono-input rrg-mono"
-              value={keyInput}
-              onChange={(e) => setKeyInput(e.target.value)}
-              placeholder="RRG-PRO-XXXX-XXXX"
-            />
+            <input className="mono-input" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" />
+            <input className="mono-input rrg-mono" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="RRG-PRO-XXXX-XXXX" />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span className="rrg-mono" style={{ fontSize: 11, color: '#71717A' }}>
-              Demo key: RRG-PRO-2026-DEMO
-            </span>
-            <button type="submit" className="btn-white">
-              {lang === 'ru' ? 'Активировать ключ' : 'Activate Key'}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <span className="rrg-mono" style={{ fontSize: 11, color: '#71717A' }}>Demo: RRG-PRO-2026-DEMO</span>
+            <button type="submit" className="btn-white" style={{ padding: '8px 14px', fontSize: 12.5 }}>
+              {lang === 'ru' ? 'Активировать' : 'Redeem'}
             </button>
           </div>
         </form>
       </div>
 
-      {/* Desktop Launcher Prototype */}
-      <div className="mono-card" style={{ overflow: 'hidden', marginBottom: 28 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px', background: '#0B0C0F', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+      {/* Minimalist Launcher List */}
+      <div className="mono-card" style={{ overflow: 'hidden', marginBottom: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img src="./assets/logos/rrg-mono-mark.svg" alt="RRG" style={{ width: 22, height: 22 }} />
-            <span className="rrg-mono" style={{ fontSize: 12, fontWeight: 700 }}>ROB RUN GRAPHICS // LAUNCHER CLIENT v2.4.1</span>
+            <img src="./assets/noir/keyart-chrome-stealth-emblem.png" alt="RRG" style={{ width: 22, height: 22, borderRadius: 5 }} />
+            <span className="rrg-mono" style={{ fontSize: 12, fontWeight: 700 }}>LAUNCHER v2.4</span>
           </div>
-          <span className="status-pill pill-green">
-            <FolderCheck size={11} /> STEAM VERIFIED
-          </span>
+          <button type="button" className="btn-white" style={{ padding: '6px 12px', fontSize: 12 }} onClick={() => onNotify('Launching ROB RUN...')}>
+            <Play size={12} fill="#050507" /> {lang === 'ru' ? 'ЗАПУСТИТЬ ROB RUN' : 'LAUNCH'}
+          </button>
         </div>
 
-        <div style={{ padding: 20, display: 'grid', gap: 10 }}>
+        <div style={{ padding: 14, display: 'grid', gap: 8 }}>
           {mods.map((mod) => {
             const isInst = installedIds.includes(mod.id);
             const isBusy = installingId === mod.id;
@@ -167,42 +143,42 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
               <div
                 key={mod.id}
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: '100px 1fr auto',
-                  gap: 16,
+                  display: 'flex',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
-                  padding: 12,
-                  borderRadius: 12,
+                  gap: 12,
+                  padding: '10px 14px',
+                  borderRadius: 10,
                   background: '#08090C',
-                  border: '1px solid rgba(255,255,255,0.09)',
+                  border: '1px solid rgba(255,255,255,0.07)',
                 }}
               >
-                <img src={mod.thumbnail} alt={mod.title} style={{ width: 100, height: 58, objectFit: 'cover', borderRadius: 8 }} />
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <span style={{ fontWeight: 700 }}>{mod.title}</span>
-                    <span className={`status-pill ${mod.tier === 'PRO' ? 'pill-inverted' : 'pill-mono'}`}>{mod.tier}</span>
-                    <span className="rrg-mono" style={{ fontSize: 11, color: '#A1A1AA' }}>{mod.version}</span>
-                  </div>
-                  <div style={{ fontSize: 12.5, color: '#71717A' }}>
-                    {lang === 'ru' ? mod.descRu : mod.descEn}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <img src={mod.thumbnail} alt={mod.title} style={{ width: 64, height: 40, objectFit: 'cover', borderRadius: 6 }} />
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontWeight: 700, fontSize: 14 }}>{mod.title}</span>
+                      <span className={`status-pill ${mod.tier === 'PRO' ? 'pill-inverted' : 'pill-mono'}`}>{mod.tier}</span>
+                    </div>
+                    <div className="rrg-mono" style={{ fontSize: 11, color: '#71717A' }}>{mod.version} • {mod.fpsDelta}</div>
                   </div>
                 </div>
+
                 <button
                   type="button"
                   className={isInst ? 'btn-ghost' : 'btn-white'}
-                  style={{ minWidth: 132 }}
+                  style={{ padding: '7px 13px', fontSize: 12 }}
                   onClick={() => handleInstall(mod)}
                 >
                   {isInst ? (
                     <>
-                      <Check size={14} /> {lang === 'ru' ? 'Установлено' : 'Installed'}
+                      <Check size={13} /> {lang === 'ru' ? 'Установлено' : 'Installed'}
                     </>
                   ) : isBusy ? (
                     '...'
                   ) : (
                     <>
-                      <Download size={14} /> {lang === 'ru' ? 'Установить' : 'Install'}
+                      <Download size={13} /> {lang === 'ru' ? 'Установить' : 'Install'}
                     </>
                   )}
                 </button>
@@ -210,43 +186,36 @@ export const CabinetView: React.FC<CabinetViewProps> = ({
             );
           })}
         </div>
-
-        <div style={{ padding: '14px 20px', background: '#0B0C0F', borderTop: '1px solid rgba(255,255,255,0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="rrg-mono" style={{ fontSize: 12, color: '#A1A1AA' }}>
-            {installedIds.length} active modules • DirectX 12 Ready
-          </span>
-          <button type="button" className="btn-white" onClick={() => onNotify('Launching ROB RUN...')}>
-            <Play size={14} fill="#050507" /> {lang === 'ru' ? 'ЗАПУСТИТЬ ROB RUN' : 'LAUNCH ROB RUN'}
-          </button>
-        </div>
       </div>
 
-      {/* Live Launcher Manifest API Preview */}
-      <div className="mono-card" style={{ padding: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-            <Terminal size={16} /> GET /api/launcher/manifest.json
-          </div>
-          <button type="button" className="btn-ghost" style={{ padding: '6px 12px', fontSize: 12 }} onClick={loadManifest}>
-            Refresh JSON
-          </button>
-        </div>
-        <pre
-          className="rrg-mono"
+      {/* Collapsible Launcher Manifest JSON */}
+      <div className="mono-card" style={{ padding: '12px 18px' }}>
+        <button
+          type="button"
+          onClick={() => setShowJson(!showJson)}
           style={{
-            margin: 0,
-            padding: 16,
-            borderRadius: 10,
-            background: '#050507',
-            border: '1px solid rgba(255,255,255,0.1)',
-            fontSize: 12,
-            color: '#D4D4D8',
-            maxHeight: 280,
-            overflow: 'auto',
+            width: '100%',
+            background: 'none',
+            border: 'none',
+            color: '#A1A1AA',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            cursor: 'pointer',
+            padding: 0,
+            fontSize: 12.5,
           }}
         >
-          {manifestJson}
-        </pre>
+          <span className="rrg-mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Terminal size={14} /> GET /api/launcher/manifest.json
+          </span>
+          {showJson ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        </button>
+        {showJson && (
+          <pre className="rrg-mono" style={{ marginTop: 12, padding: 14, borderRadius: 8, background: '#050507', fontSize: 11.5, color: '#D4D4D8', maxHeight: 240, overflow: 'auto' }}>
+            {manifestJson}
+          </pre>
+        )}
       </div>
     </div>
   );

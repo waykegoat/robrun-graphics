@@ -1,33 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  CheckCircle2,
-  Database,
-  Image as ImageIcon,
-  KeyRound,
-  Layers,
-  Shield,
-  Store,
-} from 'lucide-react';
+import { CheckCircle2, Home, Layers, Shield, User } from 'lucide-react';
 import { Lang } from './i18n';
 import { dataClient, ModRecord } from './services/dataClient';
 import { StorefrontView } from './components/StorefrontView';
 import { CatalogView } from './components/CatalogView';
 import { CabinetView } from './components/CabinetView';
 import { AdminConsoleView } from './components/AdminConsoleView';
-import { BrandAssetsView } from './components/BrandAssetsView';
 
-type RouteTab = 'store' | 'catalog' | 'cabinet' | 'admin' | 'brand';
+type RouteTab = 'store' | 'catalog' | 'cabinet' | 'admin';
 
 function parseHashTab(): RouteTab {
   const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  if (h === 'catalog' || h === 'cabinet' || h === 'admin' || h === 'brand') return h;
+  if (h === 'catalog' || h === 'cabinet' || h === 'profile' || h === 'admin') {
+    return h === 'profile' ? 'cabinet' : h;
+  }
   return 'store';
 }
 
 export function App() {
   const [lang, setLang] = useState<Lang>('ru');
   const [tab, setTab] = useState<RouteTab>(parseHashTab);
-  const [backendMode, setBackendMode] = useState<'sqlite' | 'sandbox'>('sandbox');
   const [mods, setMods] = useState<ModRecord[]>([]);
   const [userPlan, setUserPlan] = useState<'FREE' | 'PRO' | 'LIFETIME'>('FREE');
   const [lastIssuedKey, setLastIssuedKey] = useState<string | null>(null);
@@ -42,7 +34,7 @@ export function App() {
 
   const navigate = (next: RouteTab) => {
     setTab(next);
-    window.location.hash = next === 'store' ? '#/' : `#/${next}`;
+    window.location.hash = next === 'store' ? '#/' : `#/${next === 'cabinet' ? 'profile' : next}`;
   };
 
   const refreshMods = useCallback(async () => {
@@ -54,8 +46,7 @@ export function App() {
     const onHash = () => setTab(parseHashTab());
     window.addEventListener('hashchange', onHash);
     (async () => {
-      const mode = await dataClient.detectBackend();
-      setBackendMode(mode);
+      await dataClient.detectBackend();
       await refreshMods();
     })();
     return () => window.removeEventListener('hashchange', onHash);
@@ -65,40 +56,47 @@ export function App() {
     <div className="app-shell">
       <header className="top-nav">
         <div className="top-nav-inner">
+          {/* Left: Telegram Chrome Shield Logo */}
           <button type="button" className="brand-trigger" onClick={() => navigate('store')}>
-            <img src="./assets/logos/rrg-mono-mark.svg" alt="RRG" />
-            <div>
-              <div className="rrg-display" style={{ fontSize: 15, fontWeight: 900, lineHeight: 1.05 }}>
-                ROB RUN <span className="chrome-text">GRAPHICS</span>
-              </div>
-              <div className="rrg-mono" style={{ fontSize: 10, color: '#71717A', letterSpacing: '0.08em' }}>
-                {backendMode === 'sqlite' ? 'SQLITE API CONNECTED' : 'GH-PAGES SANDBOX READY'}
-              </div>
+            <img
+              src="./assets/noir/keyart-chrome-stealth-emblem.png"
+              alt="ROB RUN GRAPHICS"
+              className="brand-avatar"
+            />
+            <div className="rrg-display" style={{ fontSize: 15, fontWeight: 900, letterSpacing: '-0.01em' }}>
+              ROB RUN <span className="chrome-text">GRAPHICS</span>
             </div>
           </button>
 
+          {/* Center: Clean Minimal Navigation */}
           <nav className="nav-tabs" aria-label="Primary Navigation">
             <button type="button" className={`nav-tab ${tab === 'store' ? 'active' : ''}`} onClick={() => navigate('store')}>
-              <Store size={14} /> {lang === 'ru' ? 'Витрина' : 'Storefront'}
+              <Home size={14} /> {lang === 'ru' ? 'Главная' : 'Home'}
             </button>
             <button type="button" className={`nav-tab ${tab === 'catalog' ? 'active' : ''}`} onClick={() => navigate('catalog')}>
               <Layers size={14} /> {lang === 'ru' ? 'Каталог' : 'Catalog'}
             </button>
-            <button type="button" className={`nav-tab ${tab === 'cabinet' ? 'active' : ''}`} onClick={() => navigate('cabinet')}>
-              <KeyRound size={14} /> {lang === 'ru' ? 'Кабинет' : 'Cabinet'}
-            </button>
             <button type="button" className={`nav-tab ${tab === 'admin' ? 'active' : ''}`} onClick={() => navigate('admin')}>
               <Shield size={14} /> {lang === 'ru' ? 'Админка' : 'Admin'}
             </button>
-            <button type="button" className={`nav-tab ${tab === 'brand' ? 'active' : ''}`} onClick={() => navigate('brand')}>
-              <ImageIcon size={14} /> {lang === 'ru' ? 'Соцсети и Лого' : 'Brand & Socials'}
-            </button>
           </nav>
 
+          {/* Right: Profile + Language Toggle */}
           <div className="nav-actions">
-            <span className="status-pill pill-mono" title="Data persistence mode">
-              <Database size={11} /> {backendMode === 'sqlite' ? 'SQLITE' : 'SANDBOX'}
-            </span>
+            <button
+              type="button"
+              className={`profile-btn ${tab === 'cabinet' ? 'active' : ''}`}
+              onClick={() => navigate('cabinet')}
+            >
+              <User size={14} />
+              <span>{lang === 'ru' ? 'Профиль' : 'Profile'}</span>
+              {userPlan !== 'FREE' && (
+                <span className="rrg-mono" style={{ fontSize: 10, padding: '1px 5px', borderRadius: 4, background: tab === 'cabinet' ? '#050507' : '#FFFFFF', color: tab === 'cabinet' ? '#FFFFFF' : '#050507' }}>
+                  {userPlan}
+                </span>
+              )}
+            </button>
+
             <div className="lang-switch">
               <button type="button" className={`lang-btn ${lang === 'ru' ? 'active' : ''}`} onClick={() => setLang('ru')}>
                 RU
@@ -115,7 +113,6 @@ export function App() {
         {tab === 'store' && (
           <StorefrontView
             lang={lang}
-            mods={mods}
             onNavigate={navigate}
             onNotify={notify}
             onKeyIssued={(code) => setLastIssuedKey(code)}
@@ -148,7 +145,6 @@ export function App() {
             onNotify={notify}
           />
         )}
-        {tab === 'brand' && <BrandAssetsView lang={lang} onNotify={notify} />}
       </main>
 
       {toast && (
