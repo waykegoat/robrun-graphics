@@ -1,76 +1,30 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Home, Layers, Shield, User, LogIn } from 'lucide-react';
+import React, { useState } from 'react';
+import { Layers, Home, Send } from 'lucide-react';
 import { Lang } from './i18n';
-import { dataClient, ModRecord, UserRecord } from './services/dataClient';
 import { StorefrontView } from './components/StorefrontView';
-import { CatalogView } from './components/CatalogView';
-import { CabinetView } from './components/CabinetView';
-import { AdminConsoleView } from './components/AdminConsoleView';
 
-type RouteTab = 'store' | 'catalog' | 'cabinet' | 'admin';
-
-function parseHashTab(): RouteTab {
-  const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  if (h === 'catalog' || h === 'cabinet' || h === 'profile' || h === 'admin') {
-    return h === 'profile' ? 'cabinet' : h;
-  }
-  return 'store';
-}
+type RouteTab = 'store' | 'catalog';
 
 export function App() {
   const [lang, setLang] = useState<Lang>('ru');
-  const [tab, setTab] = useState<RouteTab>(parseHashTab);
-  const [mods, setMods] = useState<ModRecord[]>([]);
-  const [currentUser, setCurrentUser] = useState<UserRecord | null>(() => dataClient.getCurrentUser());
-  const [userPlan, setUserPlan] = useState<'FREE' | 'PRO' | 'LIFETIME'>(() => {
-    const u = dataClient.getCurrentUser();
-    return u?.plan || 'FREE';
-  });
-  const [lastIssuedKey, setLastIssuedKey] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [tab, setTab] = useState<RouteTab>('store');
+  const [legalDoc, setLegalDoc] = useState<'offer' | 'privacy' | 'refund' | null>(null);
 
-  const notify = useCallback((msg: string) => {
-    setToast(msg);
-    setTimeout(() => {
-      setToast((curr) => (curr === msg ? null : curr));
-    }, 2800);
-  }, []);
-
-  const navigate = (next: RouteTab) => {
+  const navigate = (next: RouteTab, sectionId?: string) => {
     setTab(next);
-    window.location.hash = next === 'store' ? '#/' : `#/${next === 'cabinet' ? 'profile' : next}`;
-  };
-
-  const refreshMods = useCallback(async () => {
-    const published = await dataClient.getMods(false);
-    setMods(published);
-  }, []);
-
-  useEffect(() => {
-    const onHash = () => setTab(parseHashTab());
-    window.addEventListener('hashchange', onHash);
-    (async () => {
-      await dataClient.detectBackend();
-      const u = dataClient.getCurrentUser();
-      if (u) {
-        setCurrentUser(u);
-        setUserPlan(u.plan);
-      }
-      await refreshMods();
-    })();
-    return () => window.removeEventListener('hashchange', onHash);
-  }, [refreshMods]);
-
-  const handleUserChanged = (u: UserRecord | null) => {
-    setCurrentUser(u);
-    setUserPlan(u?.plan || 'FREE');
+    if (sectionId) {
+      setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   return (
     <div className="app-shell">
       <header className="top-nav">
         <div className="top-nav-inner">
-          {/* Left: Telegram Chrome Shield Logo */}
           <button type="button" className="brand-trigger" onClick={() => navigate('store')}>
             <img
               src="./assets/noir/keyart-chrome-stealth-emblem.png"
@@ -82,41 +36,25 @@ export function App() {
             </div>
           </button>
 
-          {/* Center: Clean Minimal Navigation */}
           <nav className="nav-tabs" aria-label="Primary Navigation">
             <button type="button" className={`nav-tab ${tab === 'store' ? 'active' : ''}`} onClick={() => navigate('store')}>
               <Home size={14} /> {lang === 'ru' ? 'Главная' : 'Home'}
             </button>
-            <button type="button" className={`nav-tab ${tab === 'catalog' ? 'active' : ''}`} onClick={() => navigate('catalog')}>
-              <Layers size={14} /> {lang === 'ru' ? 'Каталог' : 'Catalog'}
-            </button>
-            <button type="button" className={`nav-tab ${tab === 'admin' ? 'active' : ''}`} onClick={() => navigate('admin')}>
-              <Shield size={14} /> {lang === 'ru' ? 'Админка' : 'Admin'}
+            <button type="button" className={`nav-tab ${tab === 'catalog' ? 'active' : ''}`} onClick={() => navigate('store', 'real-mods')}>
+              <Layers size={14} /> {lang === 'ru' ? 'Что в приложении' : 'Features & Mods'}
             </button>
           </nav>
 
-          {/* Right: Profile + Language Toggle */}
-          <div className="nav-actions">
-            <button
-              type="button"
-              className={`profile-btn ${tab === 'cabinet' ? 'active' : ''}`}
-              onClick={() => navigate('cabinet')}
+          <div className="nav-right">
+            <a
+              href="https://t.me/robrun_graphicsbot"
+              target="_blank"
+              rel="noreferrer"
+              className="btn-white"
+              style={{ padding: '7px 14px', fontSize: 12.5, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}
             >
-              {currentUser ? <User size={14} /> : <LogIn size={14} />}
-              <span>
-                {currentUser
-                  ? currentUser.username
-                  : lang === 'ru'
-                  ? 'Войти'
-                  : 'Sign In'}
-              </span>
-              {currentUser && userPlan !== 'FREE' && (
-                <span className="rrg-mono" style={{ fontSize: 10, padding: '1px 5px', borderRadius: 4, background: tab === 'cabinet' ? '#050507' : '#FFFFFF', color: tab === 'cabinet' ? '#FFFFFF' : '#050507' }}>
-                  {userPlan}
-                </span>
-              )}
-            </button>
-
+              <Send size={13} /> {lang === 'ru' ? 'Бот / Купить' : 'Telegram Bot'}
+            </a>
             <div className="lang-switch">
               <button type="button" className={`lang-btn ${lang === 'ru' ? 'active' : ''}`} onClick={() => setLang('ru')}>
                 RU
@@ -130,52 +68,57 @@ export function App() {
       </header>
 
       <main className="page-container">
-        {tab === 'store' && (
-          <StorefrontView
-            lang={lang}
-            currentUser={currentUser}
-            onNavigate={navigate}
-            onNotify={notify}
-            onKeyIssued={(code) => setLastIssuedKey(code)}
-            onPlanUpgraded={(plan) => setUserPlan(plan)}
-            onRefresh={refreshMods}
-          />
-        )}
-        {tab === 'catalog' && (
-          <CatalogView
-            lang={lang}
-            mods={mods}
-            userPlan={userPlan}
-            onModsUpdated={refreshMods}
-            onNotify={notify}
-          />
-        )}
-        {tab === 'cabinet' && (
-          <CabinetView
-            lang={lang}
-            mods={mods}
-            currentUser={currentUser}
-            userPlan={userPlan}
-            lastIssuedKey={lastIssuedKey}
-            onNavigateStore={() => navigate('store')}
-            onUserChanged={handleUserChanged}
-            onPlanUpgraded={(plan) => setUserPlan(plan)}
-            onNotify={notify}
-          />
-        )}
-        {tab === 'admin' && (
-          <AdminConsoleView
-            lang={lang}
-            onPublicDataChanged={refreshMods}
-            onNotify={notify}
-          />
-        )}
+        <StorefrontView lang={lang} />
       </main>
 
-      {toast && (
-        <div className="toast-float" role="status">
-          <CheckCircle2 size={16} color="#FFFFFF" />
-          <span>{toast}</span>
+      <footer style={{ borderTop: '1px solid rgba(255,255,255,0.08)', marginTop: 48, padding: '28px 20px 40px', maxWidth: 1200, marginInline: 'auto', fontSize: 12, color: '#9ca3af', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+          <div>
+            <strong style={{ color: '#fff' }}>ROB RUN GRAPHICS</strong> · Самозанятый Бубнов Никита Леонидович · ИНН 330573690697
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+            <button type="button" onClick={() => setLegalDoc('offer')} style={{ background: 'none', border: 'none', color: '#d4d4d8', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>Публичная оферта</button>
+            <button type="button" onClick={() => setLegalDoc('privacy')} style={{ background: 'none', border: 'none', color: '#d4d4d8', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>Политика конфиденциальности (152-ФЗ)</button>
+            <button type="button" onClick={() => setLegalDoc('refund')} style={{ background: 'none', border: 'none', color: '#d4d4d8', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>Условия возврата</button>
+            <a href="https://t.me/robrun_graphicsbot" target="_blank" rel="noreferrer" style={{ color: '#fff' }}>Поддержка: @robrun_graphicsbot</a>
+          </div>
+        </div>
+        <div style={{ color: '#71717a', lineHeight: 1.5 }}>
+          ROB RUN GRAPHICS является независимым программным инструментом кастомизации и визуальной оптимизации и не аффилирован с разработчиком/издателем игры ROB RUN (Kefir). Все торговые марки принадлежат их правообладателям.
+        </div>
+      </footer>
+
+      {legalDoc && (
+        <div className="modal-backdrop" onClick={() => setLegalDoc(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999, padding: 20 }}>
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 680, maxHeight: '80vh', overflow: 'auto', background: '#111216', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14, padding: 24, color: '#e4e4e7', fontSize: 13, lineHeight: 1.6 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h3 style={{ margin: 0, color: '#fff' }}>
+                {legalDoc === 'offer' ? 'Публичная оферта' : legalDoc === 'privacy' ? 'Политика конфиденциальности (152-ФЗ)' : 'Политика возврата средств'}
+              </h3>
+              <button type="button" onClick={() => setLegalDoc(null)} style={{ background: 'rgba(255,255,255,0.08)', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 12px', cursor: 'pointer' }}>Закрыть</button>
+            </div>
+            {legalDoc === 'offer' && (
+              <div>
+                <p><strong>1. Общие положения.</strong> Настоящая публичная оферта является официальным предложением самозанятого Бубнова Никиты Леонидовича (ИНН 330573690697, далее — «Исполнитель») заключить договор на предоставление права использования программного обеспечения «ROB RUN GRAPHICS» (PRO-подписка).</p>
+                <p><strong>2. Тарифы и порядок оплаты.</strong> Доступ к PRO-модулям предоставляется на выбранный срок: 7 дней — 119 ₽, 30 дней — 249 ₽, Навсегда (бессрочно на весь период работы сервиса) — 1 890 ₽. Оплата производится безналичным расчётом через платёжный сервис Platega.io.</p>
+                <p><strong>3. Момент исполнения.</strong> Доступ активируется автоматически в течение нескольких минут после подтверждения оплаты для указанного Telegram-аккаунта в @robrun_graphicsbot.</p>
+                <p><strong>4. Реквизиты Исполнителя.</strong> Бубнов Никита Леонидович (плательщик НПД / самозанятый), ИНН: 330573690697. Поддержка: https://t.me/robrun_graphicsbot.</p>
+              </div>
+            )}
+            {legalDoc === 'privacy' && (
+              <div>
+                <p><strong>1. Обработка данных (152-ФЗ).</strong> Сервис «ROB RUN GRAPHICS» обрабатывает минимально необходимые данные пользователя исключительно для авторизации и учёта срока подписки: Telegram ID, публичный username и историю платежей (статус заказа без хранения данных банковских карт).</p>
+                <p><strong>2. Безопасность и передача.</strong> Платёжные реквизиты обрабатываются на защищённой стороне шлюза Platega.io. Данные не передаются третьим лицам, кроме случаев, предусмотренных законом РФ.</p>
+                <p><strong>3. Удаление данных.</strong> Пользователь вправе запросить удаление аккаунта и данных через службу поддержки в @robrun_graphicsbot.</p>
+              </div>
+            )}
+            {legalDoc === 'refund' && (
+              <div>
+                <p><strong>1. Цифровой товар и подписка.</strong> В соответствии со ст. 26.1 Закона РФ «О защите прав потребителей» возврат средств за цифровой доступ надлежащего качества после активации подписки не производится.</p>
+                <p><strong>2. Техническая неисправность.</strong> Если ПО не запускается на поддерживаемой ОС (Windows 10/11) и проблема не устранена поддержкой в течение 48 часов с момента обращения в @robrun_graphicsbot, средства подлежат возврату в полном объёме.</p>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

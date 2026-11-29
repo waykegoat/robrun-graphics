@@ -426,69 +426,69 @@ export const MOD_PACKS: ModPackItem[] = [
 
 export const PRICING_TIERS = (lang: Lang) => [
   {
-    id: 'free',
-    name: lang === 'ru' ? 'Starter' : 'Starter',
-    price: lang === 'ru' ? '0 ₽' : '$0',
-    period: lang === 'ru' ? 'навсегда' : 'forever',
-    badge: lang === 'ru' ? 'БАЗОВЫЙ' : 'FREE TIER',
+    id: 'pro_7',
+    name: lang === 'ru' ? 'PRO · 7 дней' : 'PRO · 7 Days',
+    price: lang === 'ru' ? '119 ₽' : '$1.49',
+    period: lang === 'ru' ? '/ 7 дней' : '/ 7 days',
+    badge: lang === 'ru' ? 'СТАРТ' : 'WEEKLY',
     highlight: false,
     features:
       lang === 'ru'
         ? [
-            '12 бесплатных сборок и FPS Boost-паков',
-            'Набор тактических прицелов и чистый HUD',
-            'Автоустановка и бэкап оригинальных файлов',
-            'Обновления под патчи Steam-версии',
+            'Полный доступ к 60+ моделям, скинам и редуксам',
+            'ХП и броня по центру, прицелы и оптимизация FPS',
+            'Живое автообновление каталога через сервер',
+            'Моментальная активация в боте @robrun_graphicsbot',
           ]
         : [
-            '12 free visual packs & FPS Boost configs',
-            'Tactical crosshair bundle & clean HUD',
-            '1-click auto-install & vanilla file backup',
-            'Automatic Steam patch compatibility',
+            'Full access to 60+ models, skins & redux packs',
+            'Centered HUD, custom crosshairs & FPS boost',
+            'Live catalog updates via cloud server',
+            'Instant activation via @robrun_graphicsbot',
           ],
   },
   {
     id: 'pro',
-    name: 'Syndicate PRO',
-    price: lang === 'ru' ? '349 ₽' : '$4.99',
-    period: lang === 'ru' ? '/ месяц' : '/ month',
+    name: 'PRO · 30 дней',
+    price: lang === 'ru' ? '249 ₽' : '$2.99',
+    period: lang === 'ru' ? '/ 30 дней' : '/ 30 days',
     badge: lang === 'ru' ? 'ХИТ ПРОДАЖ' : 'MOST POPULAR',
     highlight: true,
     features:
       lang === 'ru'
         ? [
-            'Полный доступ к 60+ премиум Redux-сборкам',
-            'Комбинирование: графика + текстуры + звуки + скины',
-            'Максимальная скорость CDN без ограничений',
-            'Закрытый канал в Discord и ранняя бета паков',
+            'Полный доступ ко всем премиум-модам на 30 дней',
+            'Кастомные скины одежды, машин, неба и прицелов',
+            'Приоритетная поддержка в Telegram-боте',
+            'Уведомление о сроке окончания и продлении',
           ]
         : [
-            'Full access to 60+ premium Redux overhauls',
-            'Modular mixing: lighting + textures + audio + skins',
-            'Uncapped high-speed CDN downloads',
-            'Private Discord channel & early beta packs',
+            'Full access to all premium mods for 30 days',
+            'Custom outfit, vehicle, sky & crosshair packs',
+            'Priority support inside Telegram bot',
+            'Automatic expiration reminders & renewal',
           ],
   },
   {
     id: 'lifetime',
-    name: 'Looty Lifetime',
-    price: lang === 'ru' ? '1 490 ₽' : '$19.99',
+    name: lang === 'ru' ? 'PRO · Навсегда' : 'PRO · Lifetime',
+    price: lang === 'ru' ? '1 890 ₽' : '$21.99',
     period: lang === 'ru' ? 'разовый платёж' : 'one-time',
     badge: lang === 'ru' ? 'НАВСЕГДА' : 'LIFETIME ACCESS',
     highlight: false,
     features:
       lang === 'ru'
         ? [
-            'Все функции Syndicate PRO навсегда без продлений',
-            'Приоритетные заказы на кастомные прицелы и лого',
-            'Поддержка 2 ПК и облачная синхронизация пресетов',
-            'Уникальная роль Vault Founder в Discord',
+            'Бессрочный доступ ко всем текущим и будущим редуксам',
+            'Все обновления приложения и базы модов навсегда',
+            'Прямой чат поддержки в @robrun_graphicsbot',
+            'Привязка подписки к вашему Telegram-аккаунту',
           ]
         : [
-            'Every Syndicate PRO feature forever, zero renewals',
-            'Priority requests for custom crosshairs & packs',
-            '2 PC activations + cloud preset sync',
-            'Exclusive Vault Founder role in Discord',
+            'Lifetime access to all current and future reduxes',
+            'All future launcher and mod catalog updates',
+            'Direct support chat in @robrun_graphicsbot',
+            'Permanent binding to your Telegram account',
           ],
   },
 ];
