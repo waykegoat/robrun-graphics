@@ -30,7 +30,39 @@ const REAL_SHOWCASE = [
 export const StorefrontView: React.FC<StorefrontViewProps> = ({ lang }) => {
   const [sliderPct, setSliderPct] = useState(50);
   const compareRef = useRef<HTMLDivElement>(null);
+  const [checkoutTier, setCheckoutTier] = useState<{ id: string; name: string; price: string } | null>(null);
+  const [tgInput, setTgInput] = useState('');
+  const [payErr, setPayErr] = useState('');
+  const [payBusy, setPayBusy] = useState(false);
   const tiers = PRICING_TIERS(lang);
+
+  const handleWebPay = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!checkoutTier || !tgInput.trim()) return;
+    setPayBusy(true);
+    setPayErr('');
+    try {
+      const apiBase = window.location.hostname.includes('robrun-graphics.ru')
+        ? 'https://api.robrun-graphics.ru'
+        : 'http://45.89.110.221:8080';
+      const res = await fetch(`${apiBase}/api/payments/web-create`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ telegram: tgInput.trim(), tariffId: checkoutTier.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Ошибка создания платежа');
+      if (data.paymentUrl) {
+        window.location.href = data.paymentUrl;
+      } else {
+        setPayErr('Платёжный шлюз Platega.io подключается. Ожидайте активации.');
+      }
+    } catch (err: any) {
+      setPayErr(err?.message || 'Ошибка соединения с сервером оплаты');
+    } finally {
+      setPayBusy(false);
+    }
+  };
 
   const handleSliderMove = (clientX: number) => {
     if (!compareRef.current) return;
@@ -248,19 +280,50 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({ lang }) => {
                   ))}
                 </div>
               </div>
-              <a
-                href="https://t.me/robrun_graphicsbot"
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => {
+                  const tid = tier.id === 'pro' ? 'pro_30' : tier.id;
+                  setCheckoutTier({ id: tid, name: tier.name, price: tier.price });
+                  setPayErr('');
+                }}
                 className={tier.highlight ? 'btn-white' : 'btn-ghost'}
-                style={{ width: '100%', justifyContent: 'center', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+                style={{ width: '100%', justifyContent: 'center', display: 'inline-flex', alignItems: 'center' }}
               >
-                {lang === 'ru' ? 'Оформить через бота' : 'Subscribe via Bot'}
-              </a>
+                {lang === 'ru' ? 'Оформить на сайте' : 'Checkout'}
+              </button>
             </div>
           ))}
         </div>
       </section>
+
+      {checkoutTier && (
+        <div className="modal-backdrop" onClick={() => setCheckoutTier(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999, padding: 20 }}>
+          <form className="modal-panel" onSubmit={handleWebPay} onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 420, background: '#111216', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 14, padding: 24, color: '#fff', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: 17 }}>{checkoutTier.name} — {checkoutTier.price}</h3>
+              <button type="button" onClick={() => setCheckoutTier(null)} style={{ background: 'rgba(255,255,255,0.08)', color: '#fff', border: 'none', borderRadius: 8, padding: '5px 10px', cursor: 'pointer' }}>✕</button>
+            </div>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13, color: '#d4d4d8' }}>
+              <span>{lang === 'ru' ? 'Ваш Telegram ID или @username (для привязки подписки):' : 'Your Telegram ID or @username:'}</span>
+              <input
+                required
+                value={tgInput}
+                onChange={(e) => setTgInput(e.target.value)}
+                placeholder="например 568851472 или @username"
+                style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.16)', background: '#181a20', color: '#fff', fontSize: 14 }}
+              />
+            </label>
+            {payErr && <div style={{ fontSize: 12.5, color: '#f87171' }}>{payErr}</div>}
+            <button type="submit" disabled={payBusy} className="btn-white" style={{ width: '100%', justifyContent: 'center', padding: '11px 16px', fontWeight: 700 }}>
+              {payBusy ? 'Создаём счёт…' : `Перейти к оплате (${checkoutTier.price})`}
+            </button>
+            <div style={{ fontSize: 11.5, color: '#71717a', textAlign: 'center' }}>
+              Оплата проходит через защищённый шлюз Platega.io (СБП / Карты)
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
